@@ -61,8 +61,6 @@ give the world Still Life's 576-block height, with every mountain cut off flat a
 - The world has one warm equator running east-west, and gets colder to the north and south.
 - Still Life has two biome sets, American and Afro-Eurasian. Each landmass gets one, and where two meet their biomes mix
   in a ragged band.
-- If you switch them on: VanillaBackport's Pale Garden, Dappled Forest and Sulfur Caves inside Still Life's forests and
-  caves (off by default).
 
 **Mountains and snow**
 - The snow line follows the climate: high near the equator, low towards the poles. Tropical mountains are green far up.
@@ -110,9 +108,6 @@ These are in `config/stilllife_ftf_bridge.properties`, and apply to **new** worl
 | `wetlands` | `1` | How common swamps, marshes, bogs and flooded grassland are on level ground along rivers and in humid low basins. `0` = only FreeTerraForged's own river wetlands, `2` = many. |
 | `coastal_biomes` | `true` | Still Life's coast-only biomes (coastal temperate rainforest, pine woods ...) along the whole coast, about 370 blocks deep. `false` = only under steep coasts. |
 | `coastal_moisture_reach` | `700` | Blocks inland over which the preset's Coastal Moisture Boost fades out. `0` = FreeTerraForged's own boost, which wets all low land. |
-| `pale_garden` | `0` | VanillaBackport's Pale Garden in the most humid old temperate forests. 0 = off; 0.18 = the amount of Lifeforged 5.x; up to 2. |
-| `dappled_forest` | `0` | VanillaBackport's Dappled Forest in the drier cool temperate forests. 0 = off; 0.5 = the 5.x amount; up to 2. |
-| `sulfur_caves` | `0` | VanillaBackport's Sulfur Caves in part of Still Life's barren caves. 0 = off; 0.5 = the 5.x amount; up to 2. |
 
 The other settings are fine-tuning: see [all other settings](#all-other-settings).
 
@@ -123,20 +118,23 @@ The other settings are fine-tuning: see [all other settings](#all-other-settings
 - To change a world, edit or delete its `stilllife_ftf_bridge.json` and restart. Only chunks generated afterwards change,
   so a seam can show where old and new chunks meet.
 - Chunks that already exist never change.
-- Worlds made with an older version keep generating as that version did (new features off), including their saved
-  amounts of Pale Garden, Dappled Forest and Sulfur Caves. A few things can still change in their new chunks: a few
-  coast and ocean spots can change biome set, and the new Still Life FTF edition changes some trees and plants.
-- An old config file keeps its values; new settings are added with their defaults.
+- Worlds made with Lifeforged 6.0.1 to 6.0.3 keep their settings and wetland rules. Worlds made with 6.0.0 or older are no
+  longer supported: they open, but new chunks are generated as in a new world. Their old settings are kept in
+  `stilllife_ftf_bridge.json.old`.
+- FreeTerraForged's own terrain changed a lot up to 1.0.0054, so new chunks do not match old ones in any world made with an
+  earlier FreeTerraForged. Start a new world.
+- An old config file keeps its values. New settings are added with their defaults; settings that no longer exist are dropped,
+  with a line in the log.
 - Back up your worlds before updating.
 
 ## 6. Compatibility with other mods
 
 | Mod | Needed? | What changes | Notes |
 |---|---|---|---|
-| VanillaBackport, Platform | required | Still Life uses VanillaBackport's newer blocks (pale oak, bushes, leaf litter...). With `pale_garden`, `dappled_forest` or `sulfur_caves` above 0, Lifeforged places those biomes (Sulfur Caves with their sulfur and cinnabar rock). | Without them the game does not start. A biome switched off in `config/vanillabackport-common.toml` stays off. The Dappled Forest's coarse dirt patches need Still Life FTF edition 0.3.8-ftf (Naturalized 1.3.2-ftf). Their own trees do not follow the treeline and cliff rules. |
+| VanillaBackport, Platform | required | Still Life uses VanillaBackport's newer blocks (pale oak, bushes, leaf litter...). | Without them the game does not start. Lifeforged does not place VanillaBackport's own biomes. |
 | Nature's Spirit | optional | With `ground_cover` on: kaolin clay rock in about half of the dry mountain regions (with `rock_strata` `bedded` or `deep`), travertine in the scree of pale regions and as the main rock of some of them, chert under some clay rock, sandy soil on dry sandy ground. Above the treeline: fir krummholz and alpine grasses and heathers. | Without it the same places use vanilla stone (diorite, andesite, calcite, coarse dirt). Tested with 2.3.2. |
 | Still Life Naturalized | optional | Lifeforged adds Naturalized's reed edges around lakes and leaves out its own riverside plants and lake reeds (willows, birches, sugar cane, grass and ferns). Its trees follow the treeline and cliff rules. | Needs its FTF build 1.3.2-ftf and Nature's Spirit. The build is ready-made: no patching. Its rock layer under the soil stays; with `rock_strata=deep` it is kept in the top 4 blocks and the regional rock is used below. Tested with 1.3.1-ftf and 1.3.2-ftf (1.3.2 = 1.3.1 plus the Dappled Forest ground). |
-| Create | optional | With `rock_strata` `bedded` or `deep`: Create's limestone (`create:limestone`) replaces diorite as the main rock of limestone regions, on cliffs, in scree and (with `deep`) through the land. No other Create block is used. | With `off` nothing changes. Create's own generated stone is untouched. Without Create those regions use diorite and calcite; removing Create later only changes new chunks. With `bedded`, only worlds made with Lifeforged 6.0.0 or later. Tested with Create 6.0.10 on NeoForge (`bedded` and `deep`). |
+| Create | optional | With `rock_strata` `bedded` or `deep`: Create's limestone (`create:limestone`) replaces diorite as the main rock of limestone regions, on cliffs, in scree and (with `deep`) through the land. No other Create block is used. | With `off` nothing changes. Create's own generated stone is untouched. Without Create those regions use diorite and calcite; removing Create later only changes new chunks. Tested with Create 6.0.10 on NeoForge (`bedded` and `deep`). |
 | Streams Reflowing | optional | Its default restyles other mods' water as its own banks, which removes Lifeforged's pools and leaves mud rings. | Set `allWaterBanks=0` in `config/streamsreflowing.properties`. Tested with 2.17.5. |
 | C2ME, Lithium, ModernFix, FerriteCore | optional | Nothing. | No known problems. |
 | Seasons mods | optional | They add their own snow during play. | That snow is not part of world generation. |
@@ -177,7 +175,6 @@ You can skip this part unless you need it.
 | `mountain_cooling` | `0.25` | With `latitude=still_life`: cold alpine biomes instead of desert scrub under snow caps (0 to 1; 0 = off). |
 | `peak_line_variation` | `40` | Blocks by which the snow line wanders, lower in gullies, higher on ridges (0 to 160). |
 | `natural_snow_layers` | `true` | Thin snow follows the real ground; leaves keep snow only in snowfields. Needs the Smooth Layer Decorator. |
-| `sulfur_rock` | `true` | Sulfur and cinnabar rock in the Sulfur Caves (with `sulfur_caves` above 0). |
 | `cave_floor_guard` | `exact` | `exact`: no snow or sand on cave floors. `vanilla`: Minecraft's check. `off`: Still Life's own rules. |
 | `uplift_smoothing` | `1600` | UPLIFT presets: blocks over which the coastal cliff is spread as terraces (0 to 4000; 0 = off). |
 | `beach_max_height` | `8` | Coast more than this above the sea is never beach (0 to 256; 0 = no limit). |
@@ -187,14 +184,6 @@ You can skip this part unless you need it.
 | `salt_lakes` | `1` | How common salt lakes are, same scale (American biome set). |
 | `salt_lake_water` | `0.35` | Share of a salt lake under water (0 to 0.8). |
 | `enabled` | `true` | The whole mod on or off. Not saved per world. |
-| `biome_set_blend` | `384` | Width of the band where two biome sets mix (0 to 2048; 0 = sharp). |
-| `column_depth` | `true` | Cave biomes from the surface down to bedrock in every column. |
-| `snow_caps` | `true` | FreeTerraForged's erosion keeps mountain snow; only cliffs lose it. |
-| `snow_cliff_steepness` | `0` | Slope from which snow is cleared; 0 = the preset's rock steepness (0 to 10). |
-| `snow_cap_fade` | `24` | With `mountain_snow=false`: patchy snow at the bottom of snowy peaks (0 to 64). |
-| `salt_lake_max_relief` | `2` | Salt lakes only where the ground varies at most this many blocks over 32 (1 to 16). |
-| `salt_lake_slope_pools` | `true` | Small round pools on stepped salt lake ground. |
-| `keep_wetland_biomes` | `true` | Still Life's wetland biomes keep their water instead of becoming bog, fen or marsh. |
 
 Snow line values are `auto` or a Y from 64 to 4064; the tundra line may not be above the equator line. A value that is
 not allowed is logged and the default is used. Old spellings still read: `temperature_mode` for `latitude`, and
@@ -233,7 +222,7 @@ about sea level down stays normal stone and deepslate.
 
 - `stilllife_ftf_bridge:terrain` works as a placement filter and as a surface rule condition: it asks about slope, the
   snow line, the treeline, sun, wind, shelter, snow, scree, rock regions and more. All fields:
-  [`bridge.md`, section 15](bridge.md#15-terrain-data-for-datapacks).
+  [`datapacks.md`](datapacks.md).
 - `stilllife_ftf_bridge:surface_layer` is true only in the solid blocks that reach up to open air or water.
 - Biome tags: `keeps_own_surface` (biomes whose own snow and ice are kept), `snow_caps` and `cold_alpine` (for
   `mountain_cooling`), `belt_hot`, `belt_dry`, `belt_forest`, `belt_heath`, `belt_tundra` (which plants grow above the

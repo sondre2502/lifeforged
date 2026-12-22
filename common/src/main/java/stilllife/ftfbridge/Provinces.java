@@ -155,60 +155,6 @@ final class Provinces {
       return CoverNoise.clamp01(0.5F + (CoverNoise.value2(seed, x, z, 541, 3200.0F) - 0.5F) * 2.4F);
    }
 
-   /** The two provinces nearest x/z (after the domain warp). */
-   static Pair pair(long seed, int x, int z) {
-      // domain warp: a broad one that bends the cell borders, and a finer one that makes them wander
-      float w1x = (CoverNoise.value2(seed, x, z, 501, 520.0F) - 0.5F) * 340.0F;
-      float w1z = (CoverNoise.value2(seed, x, z, 503, 520.0F) - 0.5F) * 340.0F;
-      float w2x = (CoverNoise.value(seed, x, z, 505, 95.0F) - 0.5F) * 70.0F;
-      float w2z = (CoverNoise.value(seed, x, z, 507, 95.0F) - 0.5F) * 70.0F;
-      float px = x + w1x + w2x;
-      float pz = z + w1z + w2z;
-      int gx = (int)Math.floor(px / GRID);
-      int gz = (int)Math.floor(pz / GRID);
-      float best = Float.MAX_VALUE;
-      float second = Float.MAX_VALUE;
-      int bx = 0;
-      int bz = 0;
-      float bsx = 0.0F;
-      float bsz = 0.0F;
-      int sx2 = 0;
-      int sz2 = 0;
-      float ssx = 0.0F;
-      float ssz = 0.0F;
-      for (int dz = -1; dz <= 1; dz++) {
-         for (int dx = -1; dx <= 1; dx++) {
-            int cx = gx + dx;
-            int cz = gz + dz;
-            float sx = (cx + 0.1F + 0.8F * CoverNoise.hash(seed, cx, cz, 511)) * GRID;
-            float sz = (cz + 0.1F + 0.8F * CoverNoise.hash(seed, cx, cz, 513)) * GRID;
-            float d = (sx - px) * (sx - px) + (sz - pz) * (sz - pz);
-            if (d < best) {
-               second = best;
-               sx2 = bx;
-               sz2 = bz;
-               ssx = bsx;
-               ssz = bsz;
-               best = d;
-               bx = cx;
-               bz = cz;
-               bsx = sx;
-               bsz = sz;
-            } else if (d < second) {
-               second = d;
-               sx2 = cx;
-               sz2 = cz;
-               ssx = sx;
-               ssz = sz;
-            }
-         }
-      }
-      // distance to the bisector between the nearest two sites
-      float sep = (float)Math.sqrt((ssx - bsx) * (ssx - bsx) + (ssz - bsz) * (ssz - bsz));
-      float edge = sep > 0.0F ? (second - best) / (2.0F * sep) : Float.MAX_VALUE;
-      return new Pair(of(seed, bx, bz, bsx, bsz), of(seed, sx2, sz2, ssx, ssz), edge);
-   }
-
    private static Province of(long seed, int cx, int cz, float sx, float sz) {
       int id = cx * 73856093 ^ cz * 19349663;
       float roll = CoverNoise.hash(seed, cx, cz, 521);
