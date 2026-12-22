@@ -33,7 +33,8 @@ where it belongs, and the ground, rock, snow, water and plants follow the shape 
 Optional: Nature's Spirit, Create and Still Life Naturalized ([what they add](docs/guide.md#other-mods)).
 
 > [!WARNING]
-> Lifeforged changes world generation: **back up your worlds**. The Fabric version is less tested than NeoForge.
+> Lifeforged changes world generation: **back up your worlds**. 6.1.0 has been tested on servers, on both loaders, but not
+> yet played in the game client.
 
 ## More
 
