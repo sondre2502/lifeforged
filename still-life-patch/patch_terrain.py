@@ -3,7 +3,7 @@
 usage: python3 patch_terrain.py <extracted datapack folder | jar> [output jar]
 
 Uses the bridge's placement filter stilllife_ftf_bridge:terrain (bridge 6.0+: the treeline_* shift fields, talus, faces and
-snow fields need it; docs/bridge.md section 15), which reads FreeTerraForged's terrain at each feature's column:
+snow fields need it; docs/datapacks.md), which reads FreeTerraForged's terrain at each feature's column:
   - trees, fallen trees and tree groups no longer grow on cliffs, 1:1 faces and near-vertical slopes (max_slope, faces), on
     fresh talus or bare rock (avoid_talus), stay out of steep gullies so mountain forests get open avalanche chutes
     (avoid_chutes), thin out on ground that stands out above the land around it: ridges and hilltops (ridge_thinning), and

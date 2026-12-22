@@ -1,7 +1,7 @@
 # Terrain data for datapacks
 
 Classes: `TerrainFilter`, `TerrainCondition`, `TerrainSpec`, `TerrainFacts`. How the systems behind the fields work:
-[`bridge.md`](bridge.md).
+[How it works](how-it-works.md).
 
 Everything the bridge knows about a column's terrain is open to datapacks under one id, `stilllife_ftf_bridge:terrain`,
 in two registries:
