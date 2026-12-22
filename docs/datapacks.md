@@ -45,9 +45,10 @@ per column.
 | Field | Type, unit, range | Meaning | Needs | Typical |
 |---|---|---|---|---|
 | `min_slope`, `max_slope` | FTF steepness, 0..~2 | FTF's slope of the column (the preset's rock / scree / dirt steepness: 0.8 / 0.6 / 0.45). A feature with `min_slope` 0.45 or more (a steep-slope painter: Still Life's stone_cliff, steep_slope_*) also skips columns where `mountain_snow` keeps snow ground (`MountainSnow.deepSnow`, real blocks; feature placement only), so it does not paint snowfields into rock | | trees `max 0.6`; ledges `min 0.3` |
+| `min_floodplain`, `max_floodplain` | 0..1 | river floodplains and the islands of deltas | | `min 0.3` |
 | `min_sediment`, `max_sediment` | 0..1 | FTF erosion sediment (deposited soil: valley floors, foot slopes) | | valley gravel `min 0.25` |
 | `river_zones` | list: `riverbed`, `banks`, `valley_floor`, `valley_fadeout`, `none` | FTF's river zone of the column | | |
-| `terrain_categories` | list: `deep_ocean`, `shallow_ocean`, `coast`, `beach`, `river`, `lake`, `wetland`, `flatland`, `lowland`, `highland`, `island` | FTF terrain category | | |
+| `terrain_categories` | list: `deep_ocean`, `shallow_ocean`, `coast`, `beach`, `river`, `lake`, `salt_lake` (a lake in the salt lake biome), `wetland`, `flatland`, `lowland`, `highland`, `island` | FTF terrain category | | |
 | `max_above_water` | blocks | at most this far above the nearby river's water (river zones only) | | 2-3 |
 | `min_hollow`, `max_hollow` | blocks, about -4..4 | how far the ground 2 blocks around lies above the column: + hollows, gullies, step feet; - ridges, edges | real (model in surface rules) | |
 | `avoid_chutes` | bool | not in steep gullies (slope > 0.5 and hollow > 0.35) | real (model) | trees `true` |
@@ -80,7 +81,7 @@ per column.
 | `min_face_distance`, `max_face_distance` | blocks, 0..15 or infinite | up the fall line to the rock face feeding the column (0 on bare rock; steep scree-angle ground counts as a face when there is no rock); infinite with no face within 15 | ground_cover | near cliffs `max 8` |
 | `faces` | list: `open`, `ledge`, `face`, `cliff` | the real ground's shape from the blocks 5 x 5 around (`SnowModel.face`): `open` gentle ground; `ledge` a flat 3 x 3 (at most 1 block of relief) with at least two columns 2 blocks away standing 2+ higher, whatever the slope around; `face` about 1:1 (1-block risers); `cliff` steeper | real; refused in surface rules | trees `["open", "ledge"]` |
 | `rock_families` | list: `grey`, `dark`, `pale` | the rock province's family (`pale` = limestone and dolomite hills) | ground_cover | |
-| `rock_suites` | list: `grey`, `andesitic`, `dark`, `limestone`, `dolomite`, `granitic`, `kaolin_buff`, `kaolin_ochre`, `kaolin` | the province's bedrock suite (kaolin only in dry land with Nature's Spirit) | ground_cover and rock_strata | |
+| `rock_suites` | list: `grey`, `andesitic`, `dark`, `limestone`, `dolomite`, `granitic`, `kaolin_buff`, `kaolin_ochre`, `kaolin`, `painted` (terracotta) | the province's bedrock suite (kaolin only in dry land with Nature's Spirit) | ground_cover and rock_strata | |
 | `min_greenness`, `max_greenness` | 0.3..1.4 | how readily plants take over the province's scree | ground_cover | |
 | `min_bare_rock`, `max_bare_rock` | 0..1 | how much bare rock shows through the province's thin soil | ground_cover | |
 | `forest_edge` | blocks | only within this many blocks of where forest meets open land | real; refused in surface rules | 8-12 |

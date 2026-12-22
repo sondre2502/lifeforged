@@ -21,6 +21,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
  * <pre>
  * { "type": "stilllife_ftf_bridge:terrain",
  *   "min_slope": 0.0, "max_slope": 0.7,      // FTF slope (the preset's rock / scree / dirt steepness scale: 0.8 / 0.6 / 0.45)
+ *   "min_floodplain": 0.0, "max_floodplain": 1.0, // river floodplains and delta islands, 0..1
  *   "min_sediment": 0.0, "max_sediment": 1.0, // FTF erosion sediment, 0..1 (deposited soil: valley floors, foot slopes)
  *   "river_zones": ["banks", "valley_floor"], // riverbed, banks, valley_floor, valley_fadeout, none
  *   "min_hollow": -9, "max_hollow": 9,        // blocks the ground around (5x5) lies above this spot: + hollows, gullies,

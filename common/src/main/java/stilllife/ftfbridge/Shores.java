@@ -2,6 +2,8 @@ package stilllife.ftfbridge;
 
 import etcodehome.freeterraforged.world.worldgen.GeneratorContext;
 import etcodehome.freeterraforged.world.worldgen.cell.Cell;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.QuartPos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -31,6 +33,9 @@ final class Shores {
    private static final BlockState ANDESITE = Blocks.ANDESITE.defaultBlockState();
    private static final BlockState MUD = Blocks.MUD.defaultBlockState();
    private static final BlockState CLAY = Blocks.CLAY.defaultBlockState();
+
+   private static final BlockState CALCITE = Blocks.CALCITE.defaultBlockState();
+   static final ResourceLocation SALT_LAKE = ResourceLocation.fromNamespaceAndPath("still_life", "salt_lake");
 
    private Shores() {
    }
@@ -64,6 +69,15 @@ final class Shores {
                continue;
             }
             Cell cell = FtfTerrain.cell(ctx, chunk, x, z);
+            if (chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)).is(SALT_LAKE)) {
+               // salt lakes keep their white crust; the shallows of FTF's lakes get it too, with clay between
+               BlockState wet = chunk.getBlockState(pos.set(x, y + 4, z));
+               if (!wet.getFluidState().is(FluidTags.WATER) && chunk.getBlockState(pos.set(x, y + 1, z)).getFluidState().is(FluidTags.WATER)
+                  && GroundCover.patch(seed, x, z, 165, 6.0F) < 0.7F) {
+                  set(chunk, pos, y, CALCITE);
+               }
+               continue;
+            }
             float slope = cell.gradient;
             String category = TerrainFilter.category(cell);
             GroundCover.Climate climate = GroundCover.climate(chunk, pos, top, y);

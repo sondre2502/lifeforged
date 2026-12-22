@@ -96,8 +96,8 @@ out every summit. FTF's formula is compared with Lifeforged's copy when a world 
 used as it is and the log says so.
 
 **Coastal cliffs** (`uplift_smoothing`, `UpliftSmoothing`). `UpliftContinentGenerator.apply` cuts raised land to nearly sea
-level inside a band along every coast (`customPeak < 0.05`), which leaves a cliff where high land meets the band. Lifeforged
-lets the land climb back over `uplift_smoothing` blocks instead.
+level inside a band along every coast (`customPeak < 0.05`), which leaves a cliff where high land meets the
+band (still so in 1.0.0054). Lifeforged lets the land climb back over `uplift_smoothing` blocks instead.
 
 ![uplift cliff profile](images/uplift-cliff-profile.png)
 *Height across the cliff, without and with smoothing.*
@@ -115,12 +115,18 @@ inland. On a humid 3 x 3 km test area this took wetlands from 36% to 7% of dry l
 ![wetlands before and after](images/wetlands-6.1.png)
 *3 x 3 km of a humid coast. Left 6.0.3, right 6.1.0. Green = wetland biomes, blue = water.*
 
+Water counts at its surface when the ground is checked, so marsh reaches the banks of rivers and delta channels. Floodplains
+and delta islands also get reeds, grass and ferns (`floodplain_reeds`, `floodplain_plants`), and steep-slope painters such as
+Still Life's `stone_cliff` stay off low river banks (`Wetness.softBank`).
+
 ![wetlands on a delta](images/wetlands-delta.png)
 *A river delta, 768 x 768 blocks.*
 
 **Aspen swamps and salt lakes** (`aspen_swamps`, `salt_lakes`) need the wetland band with *dry* air. On American landmasses,
 flat low ground whose climate lies in one of their boxes (`ASPEN_SWAMP`, `SALT_LAKE`) gets it in patches. Salt lakes need
-flatter ground (2 blocks over 32), because their water lies in sheets.
+flatter ground (2 blocks over 32), because their water lies in sheets. FTF's own lakes in a salt lake climate, and the low
+ground within 12 blocks of them, are salt lakes as well. FTF gives all lake water a river biome; that is undone for them
+(`TerrainBiomeRoleSelectionMixin`).
 
 **Pools** (`wetland_pools`, `salt_lake_water`, `WetlandPoolsFeature`). Still Life floods its wetlands only at sea level.
 Lifeforged places water in the top ground block at any height, only where the ground around holds it: pools 1-2 blocks deep
@@ -208,6 +214,13 @@ caves and structures are done. `deep` costs about 5-17% more generation time.
 | `limestone` | diorite, or Create's limestone | calcite | calcite | andesite | bedded |
 | `kaolin_buff` (Nature's Spirit, dry land) | light grey kaolin | light grey kaolin | grey kaolin | white kaolin | bedded |
 | `kaolin_ochre` (Nature's Spirit, dry land) | kaolin | orange kaolin | orange kaolin | brown kaolin | bedded |
+
+**Painted country** (`PaintedCountry`, tag `painted_country`): provinces whose climate and biome set are those of Still Life's
+painted deserts are terracotta (`painted`), in coloured beds that sag, swell and pinch out but line up from hill to hill. At the end of the
+surface step the bands replace the rock Still Life lays under the ground there, and steep faces lose their cover of sand.
+
+![painted desert](images/painted-desert.png)
+*A mountain in a painted desert, seen from the south and cut open at the front. Left without, right with the bands.*
 
 Slate-like deepslate, flood basalt and, with Nature's Spirit, travertine and chert occur as further units of the stacks.
 

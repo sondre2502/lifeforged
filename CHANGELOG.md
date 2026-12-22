@@ -16,6 +16,13 @@ earlier version keep them off.
 - More and larger pools on river floodplains.
 - One option, `wetlands` (0 to 2, default 1), replaces `humid_swamps`, `swamp_humidity` and `swamp_max_height`. A config
   file with `humid_swamps=false` becomes `wetlands=0`.
+- Painted deserts have rock to match: folded, coloured bands of terracotta on cliffs and through the ground, with sand and red
+  sand on ledges and gentle ground. Part of `rock_strata`.
+- FreeTerraForged's lakes in hot, dry American country are salt lakes, with a white calcite bed and shore (`salt_lakes`
+  above 0). Before, they were desert rivers with lily pads.
+- River deltas are marsh up to the water. Before, a strip of beach ran along every channel.
+- Reeds, grass and ferns on floodplains and deltas. Still Life's cliff painter no longer turns low river banks into bare
+  rock.
 - Removed VanillaBackport's biomes (`pale_garden`, `dappled_forest`, `sulfur_caves`) and `sulfur_rock`. They were off by
   default. VanillaBackport itself is still required, because Still Life uses its blocks.
 - Eight fine-tuning options are now fixed at their defaults: `snow_caps`, `snow_cliff_steepness`, `snow_cap_fade`,
