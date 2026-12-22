@@ -39,11 +39,11 @@ places every biome where it belongs and makes the ground, rock, snow and plants 
 | Minecraft | required | 1.21.1 |
 | NeoForge | required | 21.1 (tested 21.1.265) |
 | Java | required | 21 or newer |
-| FreeTerraForged | required | 1.0.0027 or newer (tested 1.0.0034) |
-| Still Life FTF edition | required | 0.3.8-ftf, made from your own Still Life 0.3 download |
+| FreeTerraForged | required | 1.0.0027 to 1.0.0034 (tested 1.0.0034); 6.0.2 does not start on 1.0.0046 or newer |
+| Still Life FTF edition | required | 0.3.9-ftf, made from your own Still Life 0.3 download |
 | VanillaBackport | required | 1.2.2 or newer (tested 1.2.2) |
 | Platform | required (by VanillaBackport) | tested 1.4.2 |
-| Lifeforged | required | 6.0.0 (`stilllife_ftf_bridge-6.0.0-neoforge.jar`) |
+| Lifeforged | required | 6.0.2 (`stilllife_ftf_bridge-6.0.2-neoforge.jar`) |
 | Nature's Spirit | optional | tested 2.3.2 |
 | Still Life Naturalized | optional (needs Nature's Spirit) | FTF build 1.3.2-ftf (ready-made, no patching) |
 | Create | optional | tested 6.0.10 |
@@ -56,10 +56,10 @@ Naturalized, Create and other mods: [guide, section 6](docs/guide.md#6-compatibi
 
 ## Install
 
-1. `python3 still-life-patch/make_ftf_edition.py still_life-0.3-1.21.1.jar` writes `still_life-0.3.8-ftf-1.21.1.jar`.
+1. `python3 still-life-patch/make_ftf_edition.py still_life-0.3-1.21.1.jar` writes `still_life-0.3.9-ftf-1.21.1.jar`.
    Still Life Naturalized: use its FTF build 1.3.2-ftf as it is.
 2. Put FreeTerraForged, VanillaBackport, Platform, the Still Life FTF edition and
-   `stilllife_ftf_bridge-6.0.0-neoforge.jar` in `mods/` (on a server, the server's `mods/`).
+   `stilllife_ftf_bridge-6.0.2-neoforge.jar` in `mods/` (on a server, the server's `mods/`).
 3. Start the game once: `config/stilllife_ftf_bridge.properties` is written, with every setting explained.
 4. Create a **new world** with the FreeTerraForged world type. For a dedicated server, create it in single player and
    copy it over ([why](docs/guide.md#mountains-are-cut-off-flat-at-y-511)).
