@@ -72,8 +72,6 @@ final class WorldLock {
                   bool(o, "wetland_pools", false),
                   // uplift smoothing came with bridge 4.8 (format 9)
                   num(o, "uplift_smoothing", 0.0),
-                  // bridge 4.x tied the wetland hillside guard to river_flank_max_cut (0 in 3.x / 4.0 worlds = no guard)
-                  num(o, "wetland_max_height", num(o, "river_flank_max_cut", format >= 10 ? d.wetlandMaxHeight() : 0.0)),
                   // FTF up to 1.0.0025 kept every wetland biome; 5.0 keeps them by default
                   bool(o, "keep_wetland_biomes", true),
                   // beach limits came with bridge 5.0 (format 10)
@@ -220,9 +218,7 @@ final class WorldLock {
             o.addProperty("uplift_smoothing", s.upliftSmoothing());
          }
 
-         // older worlds keep their 4.x value in river_flank_max_cut, which is read back as wetland_max_height
          if (lock.format >= 10) {
-            o.addProperty("wetland_max_height", s.wetlandMaxHeight());
             o.addProperty("keep_wetland_biomes", s.keepWetlandBiomes());
             o.addProperty("sulfur_rock", s.sulfurRock());
             o.addProperty("beach_max_height", s.beachMaxHeight());

@@ -7,7 +7,6 @@
     "SamplerDecorationMixin",
     "ScreeFeatureMixin",
     "DecorateSnowFeatureMixin",
-    "WetlandMixin",
     "MinecraftBiomeSourceGraphsMixin",
     "TerrainBiomeRoleSelectionMixin",
     "UpliftContinentGeneratorMixin",

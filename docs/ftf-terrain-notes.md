@@ -149,3 +149,23 @@ on FTF's terrain the estimated surface it uses can sit 20-25 blocks below the re
 - **Streams Reflowing** (2.17.5) adds its own streams and lakes and, with its default `allWaterBanks=1`, restyles other
   water's banks with its materials. That replaces shallow water placed by other mods (the bridge's salt lake and wetland
   pools) with bank blocks and leaves mud rings where it was. `allWaterBanks=0` keeps its banks on its own water only.
+
+## 1.0.0039 to 1.0.0054
+
+From FTF's source (git `76ff12d4..77e12612`); not measured on generated worlds yet.
+
+- **Rivers and lakes** (1.0.0039) come from a drainage network (`cell/rivermap/voronoi`) instead of drawn lines: rivers run
+  downhill, with meanders, deltas, floodplains with braided channels, oxbow lakes and lake islands. `TerrainType.LAKE` is now
+  assigned, so `Terrain.isLake()` works. The preset's river page is new (`channels`, `lakes`, `deltas`, `floodplains`).
+- **Wetlands** (1.0.0046): `Wetland`, `WetlandConfig` and the preset's wetland settings are gone. `TerrainType.WETLAND` is
+  only set on the back swamps of a floodplain (`VoronoiRiverCarver`), at least 0.65 blocks *above* the river's water: damp
+  meadows 40-100 blocks across, not basins.
+- **Floodplain affinity** (1.0.0054): `Cell.alluvialWetland`, 0..1, over the whole valley floor and its low edges (1 on
+  braided floodplains, 0.4 on others). `ClimateModule` uses it to raise humidity (towards 0.65) and erosion (towards 0.74,
+  Minecraft's swamp band). `Cell.terrainProminence` is the landform's own height, without uplift and before rivers.
+- **Uplift** (1.0.0046) is a smooth curve instead of 15 steps, scaled by `upliftVerticalScale` (a share of the height from the
+  sea to the top of the world) and no longer by the continent scale. The terraces described above are gone. The coastal cap
+  (`customPeak < 0.05`) is still there. All continents are UPLIFT; the continent type setting is gone.
+- **Shorelines** (1.0.0046): where an ocean biome would reach dry land, `resolveCoastalOceanQuart` takes the nearest dry
+  block's land biome, from FTF's own climate numbers.
+- **Erosion** (climate, 1.0.0054) comes from the landform's shape; the preset's erosion noise is gone.

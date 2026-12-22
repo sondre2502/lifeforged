@@ -21,7 +21,7 @@ shape of the land. This guide is for players and server owners. The technical de
 | Minecraft | required | 1.21.1 |
 | NeoForge | required | 21.1 (tested 21.1.265) |
 | Java | required | 21 or newer |
-| FreeTerraForged | required | 1.0.0027 or newer (tested 1.0.0034) |
+| FreeTerraForged | required | 1.0.0054 or newer |
 | Still Life FTF edition | required | 0.3.8-ftf, made from your own Still Life 0.3 download |
 | VanillaBackport | required | 1.2.2 or newer (tested 1.2.2) |
 | Platform | required (by VanillaBackport) | tested 1.4.2 |
@@ -185,7 +185,6 @@ You can skip this part unless you need it.
 | `aspen_swamps` | `1` | How common aspen swamps are: 0, 1 = a quarter of suitable land, 2 = half (American biome set). |
 | `salt_lakes` | `1` | How common salt lakes are, same scale (American biome set). |
 | `salt_lake_water` | `0.35` | Share of a salt lake under water (0 to 0.8). |
-| `wetland_max_height` | `48` | Wetlands leave ground more than this above their water alone (0 to 2048; 0 = off). |
 | `enabled` | `true` | The whole mod on or off. Not saved per world. |
 | `biome_set_blend` | `384` | Width of the band where two biome sets mix (0 to 2048; 0 = sharp). |
 | `column_depth` | `true` | Cave biomes from the surface down to bedrock in every column. |

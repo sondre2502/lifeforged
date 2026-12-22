@@ -6,6 +6,20 @@ earlier version keep them off.
 
 ## Lifeforged (formerly Still Life x FreeTerraForged Bridge)
 
+### 6.0.3
+**Needs FreeTerraForged 1.0.0054 or newer.** FreeTerraForged rewrote its rivers, lakes, wetlands and continental uplift
+between 1.0.0039 and 1.0.0054, so new chunks do not match old ones in worlds made with an earlier FreeTerraForged, whatever
+Lifeforged does: start a new world.
+
+- Works with FreeTerraForged's new terrain code again. 1.0.0046 removed classes and methods Lifeforged used, and the game
+  stopped at startup.
+- `coastal_moisture_reach` accounts for the humidity FreeTerraForged now adds on river floodplains. Without this it was
+  mistaken for the coastal boost: inland floodplains came out drier than FreeTerraForged makes them.
+- FreeTerraForged now picks a land biome for the last blocks of a shoreline itself, from its own climate. Lifeforged
+  translates that lookup too, so a shore keeps the latitude and biome set of the land behind it.
+- Removed `wetland_max_height`: the FreeTerraForged wetlands it limited no longer exist. Old config files and worlds that
+  have it still load.
+
 ### 6.0.2
 - Fixed a crash when a new world starts generating: `RejectedExecutionException: Thread limit exceeded replacing blocked
   worker`, seen with C2ME. While Lifeforged measures a new world's terrain (a few seconds), other threads that needed it

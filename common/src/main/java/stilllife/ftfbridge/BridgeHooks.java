@@ -2,13 +2,11 @@ package stilllife.ftfbridge;
 
 import etcodehome.freeterraforged.world.worldgen.cell.Cell;
 import etcodehome.freeterraforged.world.worldgen.cell.heightmap.Levels;
-import etcodehome.freeterraforged.world.worldgen.cell.rivermap.ContinentalHydrology;
 import etcodehome.freeterraforged.world.worldgen.feature.ScreeFeature;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Entry points for the bridge's mixins into FreeTerraForged (mixin classes cannot share code directly). */
 public final class BridgeHooks {
-   private static final ThreadLocal<WetlandPass> WETLAND_PASS = ThreadLocal.withInitial(WetlandPass::new);
 
    private BridgeHooks() {
    }
@@ -182,6 +180,27 @@ public final class BridgeHooks {
       return CaveFloorGuard.apply(root);
    }
 
+   // ---------------------------------------------------------------- shorelines
+
+   /** The sampler of the biome lookup FreeTerraForged's shoreline step runs in (null outside it). */
+   private static final ThreadLocal<net.minecraft.world.level.biome.Climate.Sampler> SHORE_SAMPLER = new ThreadLocal<>();
+
+   public static void enterShore(net.minecraft.world.level.biome.Climate.Sampler sampler) {
+      SHORE_SAMPLER.set(sampler);
+   }
+
+   public static void leaveShore() {
+      SHORE_SAMPLER.remove();
+   }
+
+   /** Still Life's climate for the dry shore block FreeTerraForged picks a land biome for. */
+   public static net.minecraft.world.level.biome.Climate.TargetPoint shoreClimate(
+      net.minecraft.world.level.biome.Climate.TargetPoint target, int x, int z
+   ) {
+      net.minecraft.world.level.biome.Climate.Sampler sampler = SHORE_SAMPLER.get();
+      return sampler == null ? target : StillLifeClimateBridge.apply(sampler, target, x >> 2, 0, z >> 2);
+   }
+
    // ---------------------------------------------------------------- wetland biomes
 
    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.biome.Biome> KEEPS_WETLAND_BIOME = net.minecraft.tags.TagKey.create(
@@ -196,68 +215,5 @@ public final class BridgeHooks {
          && WorldLock.activeSettings().keepWetlandBiomes()
          && biome instanceof net.minecraft.core.Holder<?> h
          && ((net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>)h).is(KEEPS_WETLAND_BIOME);
-   }
-
-   // ---------------------------------------------------------------- wetlands
-
-   /**
-    * Before a wetland shapes a cell. Wetlands only flood land near their water: ground up to half of wetland_max_height above
-    * the water is shaped normally, ground above the full value is left alone (returns true to skip), and in between the
-    * wetland fades out, so wetlands never cut pits into hillsides (FTF flattens everything within a wetland's radius to its
-    * water level, which on a mountainside digs a pit hundreds of blocks deep).
-    */
-   public static boolean wetlandBefore(Cell cell, Levels levels) {
-      WetlandPass pass = WETLAND_PASS.get();
-      pass.active = false;
-      if (!BridgeConfig.enabled()) {
-         return false;
-      }
-
-      double max = WorldLock.activeSettings().wetlandMaxHeight();
-      if (max <= 0.0) {
-         return false;
-      }
-
-      float water = levels.water + ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.globalContinentScale, cell.continentSizeModifier);
-      float above = (cell.height - water) / levels.unit;
-      float lo = (float)max * 0.5F;
-      float hi = (float)max;
-      if (above <= lo) {
-         return false;
-      }
-
-      if (above >= hi) {
-         return true;
-      }
-
-      float w = (above - lo) / (hi - lo);
-      pass.keep = w * w * (3.0F - 2.0F * w);
-      pass.height = cell.height;
-      pass.before.copyFrom(cell);
-      pass.active = true;
-      return false;
-   }
-
-   public static void wetlandAfter(Cell cell) {
-      WetlandPass pass = WETLAND_PASS.get();
-      if (!pass.active) {
-         return;
-      }
-
-      pass.active = false;
-      float h = cell.height + (pass.height - cell.height) * pass.keep;
-      if (pass.keep >= 0.5F) {
-         // mostly dry ground: keep the land's own terrain type, biome and water level
-         cell.copyFrom(pass.before);
-      }
-
-      cell.height = h;
-   }
-
-   private static final class WetlandPass {
-      boolean active;
-      float height;
-      float keep;
-      final Cell before = new Cell();
    }
 }

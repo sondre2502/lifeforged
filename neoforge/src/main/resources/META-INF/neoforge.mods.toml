@@ -30,7 +30,7 @@ side = "BOTH"
 [[dependencies.stilllife_ftf_bridge]]
 modId = "freeterraforged"
 type = "required"
-versionRange = "[1.0.0027,)"
+versionRange = "[1.0.0054,)"
 ordering = "AFTER"
 side = "BOTH"
 

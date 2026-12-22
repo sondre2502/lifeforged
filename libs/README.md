@@ -8,7 +8,7 @@ under its `libraries/` folder) or download them.
 
 | File | What | Where to get it |
 |---|---|---|
-| `freeterraforged.jar` | FreeTerraForged for NeoForge, 1.0.0027 or later | the FTF download you play with (`ftf-unstable-*-neoforge.jar`), renamed |
+| `freeterraforged.jar` | FreeTerraForged for NeoForge, 1.0.0054 or later | the FTF download you play with (`ftf-unstable-*-neoforge.jar`), renamed |
 | `freeterraforged-fabric.jar` | FreeTerraForged for Fabric, same version | `ftf-unstable-*-fabric.jar` from FTF's GitHub releases, renamed |
 
 Other names: `./gradlew build -Pftf_neoforge_jar=<name> -Pftf_fabric_jar=<name>`.

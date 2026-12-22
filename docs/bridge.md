@@ -724,6 +724,9 @@ nine mountains at seven latitudes and four lowland areas (384-512 blocks square)
 
 ## 8. Wetlands stay off hillsides
 
+**Removed in 6.0.3.** FreeTerraForged 1.0.0046 deleted the wetlands this limited. Its wetlands are now damp meadows on river
+floodplains, cut only where the valley floor already is, so they dig no pits. The text below describes bridge 4.0-6.0.2.
+
 *4.0, own setting in 5.0. `wetland_max_height`. `mixin/WetlandMixin`.*
 
 FTF's wetlands flatten everything within their radius to water level, so where one touches a hill it digs a pit into it
