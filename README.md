@@ -4,8 +4,8 @@ Lifeforged puts the biomes of [Still Life](https://modrinth.com/datapack/still-l
 [FreeTerraForged](https://modrinth.com/mod/freeterraforged), for Minecraft 1.21.1 on NeoForge and Fabric. Every biome goes
 where it belongs, and the ground, rock, snow, water and plants follow the shape of the land.
 
-![Painted desert, before and after](docs/images/painted-desert.png)
-*A painted desert mountain, cut open at the front. Left: without its terracotta beds. Right: Lifeforged 6.1.*
+![Snowy mountains behind a flowering meadow, in game](docs/images/mountains.jpg)
+*In game, with shaders.*
 
 - **Climate**: one warm equator, colder to the north and south, and one set of biomes per landmass.
 - **Mountains**: a snow line that follows the climate, and snow that lies in gullies and shade, not on cliffs.
@@ -23,18 +23,22 @@ where it belongs, and the ground, rock, snow, water and plants follow the shape 
 | Still Life | the mod jar of [version 0.3](https://modrinth.com/datapack/still-life/version/0.3+mod) |
 | VanillaBackport, Platform | 1.2.2 or newer; any version that works with it |
 
-1. Put all of them and Lifeforged in `mods` (on a server, the server's `mods`).
+1. Download Lifeforged for your loader from [Releases](../../releases). Put it and all of the above in `mods` (on a server, the server's `mods`).
 2. Use Still Life exactly as you download it. Modrinth lists it for Minecraft 1.21.5-1.21.8; that is right, Lifeforged
    adapts it in memory and never changes the file.
 3. Do **not** install Lithosphere or MoreDensityFunctions, even if a launcher offers them with Still Life.
 4. Create a **new world** with the FreeTerraForged world type. For a dedicated server, create it in single player and copy
    it over ([why](docs/guide.md#mountains-are-cut-off-flat)).
 
-Optional: Nature's Spirit, Create and Still Life Naturalized ([what they add](docs/guide.md#other-mods)).
+Optional: Nature's Spirit, Create and Still Life Naturalized ([what they add](docs/guide.md#other-mods); Naturalized needs
+[one extra step](docs/guide.md#still-life-naturalized)).
 
 > [!WARNING]
 > Lifeforged changes world generation: **back up your worlds**. 6.1.0 has been tested on servers, on both loaders, but not
 > yet played in the game client.
+
+![Patchy snow above green slopes, in game](docs/images/snow-line-in-game.jpg)
+*Snow lies in the gullies; steep rock stays bare.*
 
 ## More
 
