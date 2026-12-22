@@ -25,7 +25,7 @@ shape of the land. This guide is for players and server owners. The technical de
 | Still Life | required | the original 0.3 mod jar from Modrinth (`still-life-0.3.jar`) |
 | VanillaBackport | required | 1.2.2 or newer (tested 1.2.2) |
 | Platform | required (by VanillaBackport) | tested 1.4.2 |
-| Lifeforged | required | 6.0.0 (`stilllife_ftf_bridge-6.0.0-neoforge.jar`) |
+| Lifeforged | required | 6.0.2 (`stilllife_ftf_bridge-6.0.2-neoforge.jar`) |
 | Nature's Spirit | optional | tested 2.3.2 |
 | Still Life Naturalized | optional (needs Nature's Spirit) | FTF build 1.3.2-ftf (ready-made, no patching) |
 | Create | optional | tested 6.0.10 |
