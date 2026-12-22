@@ -39,7 +39,7 @@ places every biome where it belongs and makes the ground, rock, snow and plants 
 | Minecraft | required | 1.21.1 |
 | NeoForge | required | 21.1 (tested 21.1.265) |
 | Java | required | 21 or newer |
-| FreeTerraForged | required | 1.0.0027 or newer (tested 1.0.0034) |
+| FreeTerraForged | required | 1.0.0054 or newer |
 | Still Life FTF edition | required | 0.3.8-ftf, made from your own Still Life 0.3 download |
 | VanillaBackport | required | 1.2.2 or newer (tested 1.2.2) |
 | Platform | required (by VanillaBackport) | tested 1.4.2 |

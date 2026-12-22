@@ -254,8 +254,8 @@ public final class StillLifeClimateBridge {
                // the bridge's humidity for biomes and for snow, and the distance from the sea it works with
                w.ctx.heightmap.apply(cell.reset(), x, z, true);
                double seaDistance = lerp(w.edge, CONT_DISTANCES, cell.controlPoint);
-               float hb = w.coastalMoisture == null ? cell.moisture : w.coastalMoisture.biome(cell.moisture, cell.height, seaDistance);
-               float hs = w.coastalMoisture == null ? cell.moisture : w.coastalMoisture.snow(cell.moisture, cell.height, seaDistance);
+               float hb = w.coastalMoisture == null ? cell.moisture : w.coastalMoisture.biome(cell.moisture, cell.height, cell.alluvialWetland, seaDistance);
+               float hs = w.coastalMoisture == null ? cell.moisture : w.coastalMoisture.snow(cell.moisture, cell.height, cell.alluvialWetland, seaDistance);
                sb.append(String.format(Locale.ROOT, ",%.3f,%.3f,%.0f", hb, hs, seaDistance)).append(',').append(cell.terrain.getName()).append(String.format(Locale.ROOT, ",%.4f,%.3f", cell.controlPoint, cell.temperature));
                if (w.settings.snowCurve()) {
                   double st = w.settings.stillLifeLatitude() ? t : ftfSeaTemperature(w, x, z);
@@ -368,6 +368,7 @@ public final class StillLifeClimateBridge {
          double yL = toLitho(heights, y);
          // the cell's values are read before the neighbour lookups below, which may reuse it
          final float cellHeight = cell.height;
+         final float cellAlluvial = cell.alluvialWetland;
          final float cellContinent = cell.continentId;
          final int cellContinentX = cell.continentX;
          final int cellContinentZ = cell.continentZ;
@@ -380,8 +381,8 @@ public final class StillLifeClimateBridge {
             double seaDistance = lerp(w.edge, CONT_DISTANCES, cellControl);
             float ftfMoisture = cell.moisture;
             float asked = snowHumidity;
-            humidityQ = Climate.quantizeCoord((float)clamp(asked + w.coastalMoisture.biome(ftfMoisture, cellHeight, seaDistance) - ftfMoisture, -1.0, 1.0));
-            snowHumidity = (float)clamp(asked + w.coastalMoisture.snow(ftfMoisture, cellHeight, seaDistance) - ftfMoisture, -1.0, 1.0);
+            humidityQ = Climate.quantizeCoord((float)clamp(asked + w.coastalMoisture.biome(ftfMoisture, cellHeight, cellAlluvial, seaDistance) - ftfMoisture, -1.0, 1.0));
+            snowHumidity = (float)clamp(asked + w.coastalMoisture.snow(ftfMoisture, cellHeight, cellAlluvial, seaDistance) - ftfMoisture, -1.0, 1.0);
          }
          // peak_line_variation: the high-mountain bands start at a wandering height instead of a level line
          long temperature = target.temperature();
@@ -1024,7 +1025,7 @@ public final class StillLifeClimateBridge {
 
    /** The world's bridged landmasses, or null when sets go per cell (see Landmasses.of). */
    private static Landmasses landmasses(StillLifeClimateBridge.World w, GeneratorContext ctx) {
-      return w.continentSpacing > 0.0 ? Landmasses.of(ctx.heightmap.continent(), (int)Math.round(w.continentSpacing / 4.0)) : null;
+      return w.continentSpacing > 0.0 ? Landmasses.of(ctx.heightmap.continent(), (int)Math.round(w.continentSpacing / 4.0), ctx.preset.world().continent.bridgeChance) : null;
    }
 
    /**
@@ -1394,8 +1395,8 @@ public final class StillLifeClimateBridge {
       float snowMoisture = moisture;
       if (w.coastalMoisture != null) {
          double seaDistance = lerp(w.edge, CONT_DISTANCES, cell.controlPoint);
-         snowMoisture = w.coastalMoisture.snow(cell.moisture, cell.height, seaDistance);
-         moisture = w.coastalMoisture.biome(cell.moisture, cell.height, seaDistance);
+         snowMoisture = w.coastalMoisture.snow(cell.moisture, cell.height, cell.alluvialWetland, seaDistance);
+         moisture = w.coastalMoisture.biome(cell.moisture, cell.height, cell.alluvialWetland, seaDistance);
       }
       v[0] = Climate.unquantizeCoord(Climate.quantizeCoord(moisture));
       v[1] = Climate.unquantizeCoord(Climate.quantizeCoord(cell.temperature));

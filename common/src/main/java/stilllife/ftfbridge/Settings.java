@@ -18,8 +18,6 @@ package stilllife.ftfbridge;
  * @param wetlandPools        shallow pools of standing water in Still Life's swamps, marshes, bogs and other wetlands at any
  *                            height (Still Life only floods them at sea level, where Lithosphere's terrain puts them)
  * @param upliftSmoothing     blocks over which continental uplift climbs back from FTF's coastal band (instead of a cliff); 0 = FTF's cliff
- * @param wetlandMaxHeight    FTF wetlands leave ground more than this many blocks above their water alone (and fade out above half
- *                            of it), so they never dig pits into hillsides; 0 = FTF's own wetlands
  * @param keepWetlandBiomes   wetland water keeps a Still Life wetland biome FTF 1.0.0027+ does not recognise as a wetland
  * @param beachMaxHeight      coastal land more than this many blocks above the sea is never a beach biome; 0 = no limit
  * @param beachShallows       sea up to this many blocks deep (not deep ocean) gets beach biomes; 0 = ocean biomes everywhere
@@ -100,7 +98,6 @@ record Settings(
    double saltLakes,
    boolean wetlandPools,
    double upliftSmoothing,
-   double wetlandMaxHeight,
    boolean keepWetlandBiomes,
    double beachMaxHeight,
    double beachShallows,
@@ -187,10 +184,10 @@ record Settings(
    }
 
    /** Defaults for a fresh properties file (the VanillaBackport biomes off: 0, 0, 0). */
-   static final Settings DEFAULT = new Settings(true, 50000.0, 0.5, true, 0.7, 80.0, true, 0.0, 1.0, 1.0, true, 1600.0, 48.0, true, 8.0, 4.0, 0.35, 2.0, true, 384.0, 40.0, 24.0, SETS_CONTINENTS, 25.0, GUARD_EXACT, true, 0.25, true, true, true, 0.0, true, true, STRATA_DEEP, AUTO, AUTO, false, 0.0, 0.0, 0.0, true, 700.0, true);
+   static final Settings DEFAULT = new Settings(true, 50000.0, 0.5, true, 0.7, 80.0, true, 0.0, 1.0, 1.0, true, 1600.0, true, 8.0, 4.0, 0.35, 2.0, true, 384.0, 40.0, 24.0, SETS_CONTINENTS, 25.0, GUARD_EXACT, true, 0.25, true, true, true, 0.0, true, true, STRATA_DEEP, AUTO, AUTO, false, 0.0, 0.0, 0.0, true, 700.0, true);
 
    /** What a world saved by bridge 3.x was generated with: none of the v4 changes. */
    static Settings legacy(boolean stillLifeLatitude, double poleDistance, double americanShare) {
-      return new Settings(stillLifeLatitude, poleDistance, americanShare, false, 0.5, 84.0, false, 0.0, 0.0, 0.0, false, 0.0, 0.0, true, 0.0, 0.0, 0.0, 4.0, false, 0.0, 0.0, 0.0, SETS_CELLS, 25.0, GUARD_OFF, false, 0.0, false, false, false, 0.0, false, false, STRATA_OFF, 0.0, 0.0, false, 0.0, 0.0, 0.0, false, 0.0, false);
+      return new Settings(stillLifeLatitude, poleDistance, americanShare, false, 0.5, 84.0, false, 0.0, 0.0, 0.0, false, 0.0, true, 0.0, 0.0, 0.0, 4.0, false, 0.0, 0.0, 0.0, SETS_CELLS, 25.0, GUARD_OFF, false, 0.0, false, false, false, 0.0, false, false, STRATA_OFF, 0.0, 0.0, false, 0.0, 0.0, 0.0, false, 0.0, false);
    }
 }

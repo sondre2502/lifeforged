@@ -205,7 +205,7 @@ final class GroundCover {
       // FTF's own thresholds and noise (ScreeFeature.getMaterial), so rock lines and slopes stay where the preset puts them
       float height = cell.height + rand.compute(x, z, 0) * config.heightModifier();
       float steepness = cell.gradient + rand.compute(x, z, 1) * config.slopeModifier();
-      float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.globalContinentScale, cell.continentSizeModifier);
+      float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.upliftVerticalScale, cell.continentSizeModifier, levels);
       float base = levels.water + uplift;
       float rockThreshold = ColumnDecorator.sampleNoise(x, z, config.rockVar() / 255.0F, base + config.rockMin() / 255.0F);
       float dirtThreshold = ColumnDecorator.sampleNoise(x, z, config.dirtVar() / 255.0F, base + config.dirtMin() / 255.0F);
@@ -314,7 +314,7 @@ final class GroundCover {
       }
       float height = cell.height + rand.compute(x, z, 0) * config.heightModifier();
       float steepness = cell.gradient + rand.compute(x, z, 1) * config.slopeModifier();
-      float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.globalContinentScale, cell.continentSizeModifier);
+      float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.upliftVerticalScale, cell.continentSizeModifier, levels);
       float rockThreshold = ColumnDecorator.sampleNoise(x, z, config.rockVar() / 255.0F, levels.water + uplift + config.rockMin() / 255.0F);
       if (riverBank(field, cell, x, z, levels.scale(cell.height))) {
          // river banks: no talus (FTF's own bare rock only)
@@ -562,7 +562,7 @@ final class GroundCover {
                   }
                   int i = f.index(wx, wz);
                   f.h[i] = cell.height * unit;
-                  float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.globalContinentScale, cell.continentSizeModifier);
+                  float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.upliftVerticalScale, cell.continentSizeModifier, levels);
                   f.rockLine[i] = ColumnDecorator.sampleNoise(wx, wz, rockVar, levels.water + uplift + rockMin) * unit;
                   f.riverWater[i] = cell.terrain != null && cell.terrain.isRiver() && !cell.terrain.isLake() && cell.riverWaterLevel > 0.0F
                      && cell.height < cell.riverWaterLevel ? cell.riverWaterLevel * unit : Float.NaN;

@@ -61,7 +61,6 @@ final class BridgeConfig {
       double salt = number(p, "salt_lakes", d.saltLakes(), 0.0, 2.0);
       boolean pools = bool(p, "wetland_pools", d.wetlandPools());
       double upliftSmoothing = number(p, "uplift_smoothing", d.upliftSmoothing(), 0.0, 4000.0);
-      double wetlandMaxHeight = number(p, "wetland_max_height", d.wetlandMaxHeight(), 0.0, 2048.0);
       boolean keepWetlandBiomes = bool(p, "keep_wetland_biomes", d.keepWetlandBiomes());
       double beachMaxHeight = number(p, "beach_max_height", d.beachMaxHeight(), 0.0, 256.0);
       double beachShallows = number(p, "beach_shallows", d.beachShallows(), 0.0, 32.0);
@@ -118,7 +117,7 @@ final class BridgeConfig {
       }
       settings = new Settings(
          stillLife, pole, share, swamps, swampHumidity, swampMaxHeight, snowCaps, snowCliff,
-         aspen, salt, pools, upliftSmoothing, wetlandMaxHeight, keepWetlandBiomes, beachMaxHeight, beachShallows, saltLakeWater,
+         aspen, salt, pools, upliftSmoothing, keepWetlandBiomes, beachMaxHeight, beachShallows, saltLakeWater,
          saltLakeMaxRelief, saltLakeSlopePools, biomeSetBlend, peakLineVariation, snowCapFade, biomeSets, biomeSetRegionSize,
          caveFloorGuard, columnDepth, mountainCooling, naturalSnow, groundCover, mountainSnow, d.snowLineClimate(), shores, forestVariety,
          rockStrata, snowLineEquator, snowLineTundra, !stillLife, paleGarden, dappledForest, sulfurCaves, sulfurRock,
@@ -263,7 +262,7 @@ final class BridgeConfig {
       option(t, "beach_shallows", plain(s.beachShallows()), """
          Sea up to this many blocks deep next to the shore is a beach biome. 0 = ocean up to the shore.""");
       option(t, "uplift_smoothing", plain(s.upliftSmoothing()), """
-         Only for presets with continent type UPLIFT: spreads FreeTerraForged's 40-100 block coastal
+         Only for presets with raised continents: spreads FreeTerraForged's 40-100 block coastal
          cliff over this many blocks as gentle terraces. 0 = keep the cliff.""");
       option(t, "humid_swamps", s.humidSwamps(), """
          true = very humid lowland away from the coast can become swamp, marsh or fen, not only the
@@ -277,9 +276,6 @@ final class BridgeConfig {
          How common salt lakes are (American biome set, hot dry flat land), on the same scale.""");
       option(t, "salt_lake_water", plain(s.saltLakeWater()), """
          Only with wetland_pools=true: share of a salt lake under a thin sheet of water. 0 = dry.""");
-      option(t, "wetland_max_height", plain(s.wetlandMaxHeight()), """
-         Wetlands leave ground more than this many blocks above their water alone, so they do not dig
-         pits into hills. 0 = FreeTerraForged's own wetlands.""");
 
       section(t, "Advanced", """
          Fine-tuning that most people never change.""");
