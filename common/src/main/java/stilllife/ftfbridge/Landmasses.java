@@ -63,14 +63,15 @@ final class Landmasses {
     * FreeTerraForged no longer has what this needs (logged once by {@link FtfCompat#verifyLandmasses}).
     *
     * @param continentScale the preset's world.continent.continentScale (FTF's cell size is 4 x that)
+    * @param bridgeChance   the preset's world.continent.bridgeChance (what the generator itself uses)
     */
-   static Landmasses of(Continent continent, int continentScale) {
+   static Landmasses of(Continent continent, int continentScale, float bridgeChance) {
       Boolean ok = available;
       if (ok == null) {
          ok = FtfCompat.verifyLandmasses();
          available = ok;
       }
-      if (!ok || !(continent instanceof UpliftContinentGenerator uplift) || !(uplift.getBridgeChance() > 0.0F) || continentScale <= 0
+      if (!ok || !(continent instanceof UpliftContinentGenerator uplift) || !(bridgeChance > 0.0F) || continentScale <= 0
          || uplift.getPlateUpliftBridge() == null) {
          return null;
       }

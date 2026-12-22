@@ -7,15 +7,12 @@
     "SamplerDecorationMixin",
     "ScreeFeatureMixin",
     "DecorateSnowFeatureMixin",
-    "WetlandMixin",
     "MinecraftBiomeSourceGraphsMixin",
     "TerrainBiomeRoleSelectionMixin",
     "UpliftContinentGeneratorMixin",
     "FastStrataSequenceRuleMixin",
-    "ChunkStatusTasksMixin"
-  ],
-  "client": [
-    "ClimateSettingsPageMixin"
+    "ChunkStatusTasksMixin",
+    "MultiPackResourceManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

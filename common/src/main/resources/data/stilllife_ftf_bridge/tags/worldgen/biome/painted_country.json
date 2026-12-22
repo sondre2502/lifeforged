@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    {
+      "id": "still_life:painted_arid_desert",
+      "required": false
+    },
+    {
+      "id": "still_life:painted_xeric_shrubland",
+      "required": false
+    }
+  ]
+}

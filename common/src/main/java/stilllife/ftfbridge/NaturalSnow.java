@@ -91,7 +91,7 @@ final class NaturalSnow {
          }
       }
 
-      float cliff = SnowCaps.active(s) ? SnowCaps.cliffSteepness(s, erodeConfig) : erodeConfig.rockSteepness();
+      float cliff = erodeConfig.rockSteepness();
       long seed = level.getSeed();
       // mountain_snow's field for this chunk (null without mountain_snow, or before the world is known)
       SnowField.Chunk field = MountainSnow.active(s) ? SnowField.get(ctx, seed, cp.x, cp.z) : null;
@@ -152,12 +152,10 @@ final class NaturalSnow {
             net.minecraft.core.Holder<Biome> holder = level.getBiome(pos);
             Biome biome = holder.value();
             if (model != null && !MountainSnow.glacier(holder) && !MountainSnow.waterBiome(holder)) {
-               // format 18: the model decides thin snow on plant-topped ground too, whatever Minecraft's warmth test says
+               // the model decides thin snow on plant-topped ground too, whatever Minecraft's warmth test says
                // (Still Life's temperate forests and highlands are never "cold enough" by it, so their patch edges had no
                // layers and ended as hard blocks); under trees no snow is laid (the canopy above is skipped earlier)
-               if (!plant || StillLifeClimateBridge.snowCurve() || biome.coldEnoughToSnow(pos)) {
-                  mountainLayers(level, chunk, pos, field, ground, drift, lx, lz, top, cliff, ctx, plant, seed);
-               }
+               mountainLayers(level, chunk, pos, field, ground, drift, lx, lz, top, cliff, ctx, plant, seed);
                continue;
             }
             if (plant && !biome.coldEnoughToSnow(pos)) {

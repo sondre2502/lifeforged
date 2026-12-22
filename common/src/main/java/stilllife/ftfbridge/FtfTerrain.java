@@ -259,19 +259,6 @@ final class FtfTerrain {
       return (sum / 8.0F + near / 4.0F) / 2.0F - h0;
    }
 
-   /** The way the land falls here over 8 blocks: north, south, east, west, or flat (less than 3 blocks). */
-   static String facingWide(WorldGenLevel level, int x, int z) {
-      int dx = estimate(level, x + 4, z) - estimate(level, x - 4, z);
-      int dz = estimate(level, x, z + 4) - estimate(level, x, z - 4);
-      if (Math.max(Math.abs(dx), Math.abs(dz)) < 3) {
-         return "flat";
-      }
-      if (Math.abs(dz) >= Math.abs(dx)) {
-         return dz > 0 ? "north" : "south";
-      }
-      return dx > 0 ? "west" : "east";
-   }
-
    /** A steep gully: where avalanches and rockfall keep mountain forests open in strips. */
    static boolean isChute(float slope, float hollow) {
       return slope > 0.5F && hollow > 0.35F;

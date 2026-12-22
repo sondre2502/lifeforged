@@ -2,13 +2,10 @@ package stilllife.ftfbridge;
 
 import etcodehome.freeterraforged.world.worldgen.cell.Cell;
 import etcodehome.freeterraforged.world.worldgen.cell.heightmap.Levels;
-import etcodehome.freeterraforged.world.worldgen.cell.rivermap.ContinentalHydrology;
 import etcodehome.freeterraforged.world.worldgen.feature.ScreeFeature;
-import net.minecraft.world.level.block.state.BlockState;
 
 /** Entry points for the bridge's mixins into FreeTerraForged (mixin classes cannot share code directly). */
 public final class BridgeHooks {
-   private static final ThreadLocal<WetlandPass> WETLAND_PASS = ThreadLocal.withInitial(WetlandPass::new);
 
    private BridgeHooks() {
    }
@@ -63,6 +60,18 @@ public final class BridgeHooks {
 
    public static void groundCoverEnd() {
       GroundCover.end();
+   }
+
+   /** Painted country's terracotta bands over one chunk, at the end of FTF's erosion decorator. */
+   public static void paintedChunk(net.minecraft.world.level.WorldGenLevel level, net.minecraft.core.BlockPos origin) {
+      if (!BridgeConfig.enabled()) {
+         return;
+      }
+      try {
+         DeepRock.paint(level, level.getChunk(origin.getX() >> 4, origin.getZ() >> 4));
+      } catch (RuntimeException | LinkageError e) {
+         logOnce("painted country", e);
+      }
    }
 
    /** shores' pass over one chunk, at the end of FTF's erosion decorator. */
@@ -123,16 +132,15 @@ public final class BridgeHooks {
 
    /**
     * True when FTF's erosion decorator should leave this column alone: a snow top that is not on a cliff. With
-    * snow_cap_fade the lowest part of a snowy peaks cap is bared in patches here.
+    * mountain_snow off the lowest part of a snowy peaks cap is bared in patches here.
     */
    public static boolean keepSnow(ScreeFeature.Config config, net.minecraft.world.level.chunk.ChunkAccess chunk, int x, int y, int z, float steepness) {
-      Settings s = WorldLock.activeSettings();
-      if (!SnowCaps.active(s)) {
+      if (!BridgeConfig.enabled()) {
          return false;
       }
-      float cliff = SnowCaps.cliffSteepness(s, config);
+      float cliff = config.rockSteepness();
       boolean snow = SnowCaps.isSnow(chunk.getBlockState(new net.minecraft.core.BlockPos(x, y, z))) && steepness <= cliff;
-      if (s.snowCapFade() > 0.0 && SnowCaps.fadeBare(chunk, x, y, z, cliff > 0.0F ? steepness / cliff : 0.0F) && snow) {
+      if (SnowCaps.fadeBare(chunk, x, y, z, cliff > 0.0F ? steepness / cliff : 0.0F) && snow) {
          SnowCaps.bareRock(chunk, x, y, z);
       }
       return snow;
@@ -140,39 +148,41 @@ public final class BridgeHooks {
 
    /** Replacement answer for FTF's snow-layer erosion test, or null to keep FTF's own. */
    public static Boolean snowLayerErosion(ScreeFeature.Config config, float x, float z, float steepness) {
-      Settings s = WorldLock.activeSettings();
-      if (!SnowCaps.active(s)) {
+      if (!BridgeConfig.enabled()) {
          return null;
       }
-      return steepness > SnowCaps.cliffSteepness(s, config) || SnowCaps.bared((int)Math.floor(x), (int)Math.floor(z));
+      return steepness > config.rockSteepness() || SnowCaps.bared((int)Math.floor(x), (int)Math.floor(z));
    }
 
    // ---------------------------------------------------------------- biomes
 
-   public static etcodehome.freeterraforged.world.worldgen.runtime.BiomeCandidateRoot biomeLayout(
+   /** Reads the biome layout FreeTerraForged places biomes from (it is not changed). */
+   public static void biomeLayout(
       etcodehome.freeterraforged.world.worldgen.runtime.BiomeCandidateRoot root, net.minecraft.core.HolderLookup.Provider lookups
    ) {
-      // the VanillaBackport biomes at this world's amounts (none by default), then the readers of the final layout
-      etcodehome.freeterraforged.world.worldgen.runtime.BiomeCandidateRoot out = VanillaBackportBiomes.apply(root, lookups);
-      if (out != null && BridgeConfig.enabled()) {
+      if (root != null && BridgeConfig.enabled()) {
          try {
-            CaveFloorGuard.layout(out.entries());
+            CaveFloorGuard.layout(root.entries());
          } catch (Throwable t) {
             StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for the cave floor guard", StillLifeFtfBridge.MOD_ID, t);
          }
          try {
-            AlpineCooling.layout(out.entries(), lookups);
+            AlpineCooling.layout(root.entries(), lookups);
          } catch (Throwable t) {
-            StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for mountain cooling; format 18 worlds get no cooling", StillLifeFtfBridge.MOD_ID, t);
+            StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for mountain cooling; mountain_cooling does nothing", StillLifeFtfBridge.MOD_ID, t);
          }
          try {
-            CoastalBiomes.layout(out.entries());
+            PaintedCountry.layout(root.entries());
+         } catch (Throwable t) {
+            StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for painted country; its rock is ordinary stone", StillLifeFtfBridge.MOD_ID, t);
+         }
+         try {
+            CoastalBiomes.layout(root.entries());
          } catch (Throwable t) {
             StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for coastal biomes; coastal_biomes does nothing", StillLifeFtfBridge.MOD_ID, t);
          }
       }
 
-      return out;
    }
 
    // ---------------------------------------------------------------- cave floors
@@ -182,6 +192,27 @@ public final class BridgeHooks {
       return CaveFloorGuard.apply(root);
    }
 
+   // ---------------------------------------------------------------- shorelines
+
+   /** The sampler of the biome lookup FreeTerraForged's shoreline step runs in (null outside it). */
+   private static final ThreadLocal<net.minecraft.world.level.biome.Climate.Sampler> SHORE_SAMPLER = new ThreadLocal<>();
+
+   public static void enterShore(net.minecraft.world.level.biome.Climate.Sampler sampler) {
+      SHORE_SAMPLER.set(sampler);
+   }
+
+   public static void leaveShore() {
+      SHORE_SAMPLER.remove();
+   }
+
+   /** Still Life's climate for the dry shore block FreeTerraForged picks a land biome for. */
+   public static net.minecraft.world.level.biome.Climate.TargetPoint shoreClimate(
+      net.minecraft.world.level.biome.Climate.TargetPoint target, int x, int z
+   ) {
+      net.minecraft.world.level.biome.Climate.Sampler sampler = SHORE_SAMPLER.get();
+      return sampler == null ? target : StillLifeClimateBridge.apply(sampler, target, x >> 2, 0, z >> 2);
+   }
+
    // ---------------------------------------------------------------- wetland biomes
 
    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.biome.Biome> KEEPS_WETLAND_BIOME = net.minecraft.tags.TagKey.create(
@@ -189,75 +220,18 @@ public final class BridgeHooks {
       net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(StillLifeFtfBridge.MOD_ID, "wetland_biomes")
    );
 
+   private static final net.minecraft.resources.ResourceLocation SALT_LAKE = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("still_life", "salt_lake");
+
+   /** True for Still Life's salt lake, chosen for one of FTF's lakes. */
+   public static boolean saltLake(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
+      return BridgeConfig.enabled() && biome != null && biome.is(SALT_LAKE);
+   }
+
    /** Wetland water keeps a Still Life wetland biome FTF's own wetland test does not recognise. */
    @SuppressWarnings("unchecked")
    public static boolean keepsWetlandBiome(Object biome) {
       return BridgeConfig.enabled()
-         && WorldLock.activeSettings().keepWetlandBiomes()
          && biome instanceof net.minecraft.core.Holder<?> h
          && ((net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>)h).is(KEEPS_WETLAND_BIOME);
-   }
-
-   // ---------------------------------------------------------------- wetlands
-
-   /**
-    * Before a wetland shapes a cell. Wetlands only flood land near their water: ground up to half of wetland_max_height above
-    * the water is shaped normally, ground above the full value is left alone (returns true to skip), and in between the
-    * wetland fades out, so wetlands never cut pits into hillsides (FTF flattens everything within a wetland's radius to its
-    * water level, which on a mountainside digs a pit hundreds of blocks deep).
-    */
-   public static boolean wetlandBefore(Cell cell, Levels levels) {
-      WetlandPass pass = WETLAND_PASS.get();
-      pass.active = false;
-      if (!BridgeConfig.enabled()) {
-         return false;
-      }
-
-      double max = WorldLock.activeSettings().wetlandMaxHeight();
-      if (max <= 0.0) {
-         return false;
-      }
-
-      float water = levels.water + ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.globalContinentScale, cell.continentSizeModifier);
-      float above = (cell.height - water) / levels.unit;
-      float lo = (float)max * 0.5F;
-      float hi = (float)max;
-      if (above <= lo) {
-         return false;
-      }
-
-      if (above >= hi) {
-         return true;
-      }
-
-      float w = (above - lo) / (hi - lo);
-      pass.keep = w * w * (3.0F - 2.0F * w);
-      pass.height = cell.height;
-      pass.before.copyFrom(cell);
-      pass.active = true;
-      return false;
-   }
-
-   public static void wetlandAfter(Cell cell) {
-      WetlandPass pass = WETLAND_PASS.get();
-      if (!pass.active) {
-         return;
-      }
-
-      pass.active = false;
-      float h = cell.height + (pass.height - cell.height) * pass.keep;
-      if (pass.keep >= 0.5F) {
-         // mostly dry ground: keep the land's own terrain type, biome and water level
-         cell.copyFrom(pass.before);
-      }
-
-      cell.height = h;
-   }
-
-   private static final class WetlandPass {
-      boolean active;
-      float height;
-      float keep;
-      final Cell before = new Cell();
    }
 }

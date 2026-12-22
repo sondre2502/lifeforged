@@ -78,18 +78,12 @@ final class SnowModel {
     * equator in pole distances, + south of it, NaN without latitudes. aux receives the small-scale hollow (blocks), the
     * avalanche runout share (0..1), the local slope, and the sun, wind and shelter terms on fixed scales (AUX_SUN,
     * AUX_WIND, AUX_SHELTER; read-outs only, they don't change the result).
+    *
+    * <p>The terrain decides over the noise, so through the transition zone gullies, couloirs, avalanche runouts, lee and
+    * shaded hollows fill first and open slopes, convex shoulders and windward crests last. The noise is smeared down the
+    * fall line.
     */
    static float keep(float[] h, int cx, int cz, int x, int z, long seed, float snow, double latSigned, float[] aux) {
-      return keep(h, cx, cz, x, z, seed, snow, latSigned, aux, false);
-   }
-
-   /**
-    * keep(); with curve (format 18, the snow-line curve) the terrain decides over the noise, so through the transition zone
-    * gullies, couloirs, avalanche runouts, lee and shaded hollows fill first and open slopes, convex shoulders and windward
-    * crests last: shape 1.3, shade 0.8, wind 1.0, couloir 0.7, runout 0.6, steep -0.9, convex shoulders an extra -0.4, the
-    * noise (smeared further down the fall line, 12 blocks) 0.25 and the grain 0.05 (instead of 0.55 and 0.12), gain 0.75.
-    */
-   static float keep(float[] h, int cx, int cz, int x, int z, long seed, float snow, double latSigned, float[] aux, boolean curve) {
       int c = cz * W + cx;
       float h0 = h[c];
 
@@ -152,7 +146,7 @@ final class SnowModel {
 
       // noise: smeared down the fall line (tongues and streaks), plus a fine grain for the edge
       float n = 0.0F;
-      float step = (curve ? 12.0F : 8.0F) * stretch;
+      float step = 12.0F * stretch;
       for (int j = -2; j <= 2; j++) {
          double px = x + j * step * dx;
          double pz = z + j * step * dz;
@@ -160,7 +154,6 @@ final class SnowModel {
       }
       float grain = 0.6F * noise(seed, x / 4.5, z / 4.5, 107) + 0.4F * noise(seed, x / 2.2, z / 2.2, 109);
 
-      float sum = shape + 0.5F * shade + wind + 0.3F * couloir + 0.35F * debris - 0.4F * steep + 0.55F * n + 0.12F * grain;
       if (aux != null) {
          aux[AUX_HOLLOW] = c4;
          aux[AUX_DEBRIS] = debris;
@@ -174,69 +167,23 @@ final class SnowModel {
          }
          aux[AUX_RELIEF] = h0 - low;
       }
-      if (curve) {
-         float convex = Math.min(0.0F, tanh(c32 / 10.0F)) * 0.4F;
-         float terrain = 1.3F * shape + 0.8F * shade + 1.0F * wind + 0.7F * couloir + 0.6F * debris - 0.9F * steep + convex;
-         return 0.5F + 0.5F * tanh(0.75F * (terrain + 0.25F * n + 0.05F * grain));
-      }
-      return 0.5F + 0.5F * tanh(0.9F * sum);
+      float convex = Math.min(0.0F, tanh(c32 / 10.0F)) * 0.4F;
+      float terrain = 1.3F * shape + 0.8F * shade + 1.0F * wind + 0.7F * couloir + 0.6F * debris - 0.9F * steep + convex;
+      return 0.5F + 0.5F * tanh(0.75F * (terrain + 0.25F * n + 0.05F * grain));
    }
 
    private static final int[] HORIZON = {4, 9, 16, 26};
    private static final float[] LIC = {0.12F, 0.22F, 0.32F, 0.22F, 0.12F};
 
    /**
-    * Share of the ground holding snow (0..1) d blocks above (+) or below (-) where Still Life's snowy peaks begin here, in a
-    * climate of this snowiness (climateSnow), at Still Life's temperature temp (at sea level; NaN when not known), above
-    * blocks above sea level. Each place has its own snow line: raised in dry climates and lowered in wet ones (by up to
-    * about 80 blocks). Just above it the share is set by the climate (about 0.4 where arid, 0.8 normally, nearly all where
-    * wet) and it rises further up towards nearly everything (0.92) 120 blocks higher (less so where arid), so high summits
-    * are white but for their steep faces and wind-scoured crests; below the line it falls off over the reach.
-    *
-    * <p>Towards the pole a second line, the {@link #polarLine polar snow line}, comes down to the sea where Still Life's own
-    * permanently snowy lowland begins (its arctic biomes, temperature {@link #POLAR_T} and colder; their ground itself is
-    * Still Life's, see MountainSnow.keepsOwnSurface). Towards the warmer side it rises quickly. Below it the share is light
-    * patches (at most {@link #POLAR_PATCHES}, about what Still Life's own arctic ground shows), so the cover thins out
-    * over the coldest part of the tundra band and the tundra itself keeps its own ground; above it the share rises to
-    * that of a high summit (0.92) over 40 blocks, so high ground in tundra latitudes is white. Beyond the tundra band
-    * ({@link #POLAR_END}) it climbs out of the way.
-    */
-   static double coverage(double d, float snow, float temp, double above) {
-      double lineShift = (1.0 - snow) * 110.0;
-      double dEff = d - lineShift;
-      double top = Math.max(0.3, Math.min(0.92, 0.2 + 0.6 * snow));
-      double share;
-      if (dEff >= 0.0) {
-         // never quite all: the most exposed crests and ribs stay scoured however high
-         share = top + (0.92 - top) * clamp01(0.4F + 0.6F * snow) * smoothstep(0.0, 120.0, dEff);
-      } else {
-         double reach = REACH * Math.min(1.3, snow);
-         double u = Math.max(0.0, 1.0 + dEff / reach);
-         share = top * u * u;
-      }
-      if (!Float.isNaN(temp)) {
-         double dp = above - polarLine(temp, snow);
-         double polar;
-         if (dp >= 0.0) {
-            polar = POLAR_PATCHES + (0.92 - POLAR_PATCHES) * smoothstep(0.0, 40.0, dp);
-         } else {
-            double u = Math.max(0.0, 1.0 + dp / (POLAR_REACH * Math.min(1.3, snow)));
-            polar = POLAR_PATCHES * u * u;
-         }
-         share = Math.max(share, polar);
-      }
-      return share;
-   }
-
-   /**
-    * coverage() for worlds whose snow line comes from the snow-line curve (format 18): d is the height above (+) or below (-)
-    * that line here (aspect shift included; the line already reaches the sea at the cold edge of the tundra), standing how
+    * Share of the ground holding snow (0..1), in a climate of this snowiness (climateSnow), at Still Life's temperature temp
+    * (at sea level; NaN when not known). d is the height above (+) or below (-) the snow line here (aspect shift included; the line already reaches the sea at the cold edge of the tundra), standing how
     * far the column stands above its valley floor (the lowest ground within about 96 blocks), slope its slope over 8 blocks.
     * <ul>
     *   <li>A transition zone, not a step (curveShare): from none 170 blocks below the climate-shifted line (wet climates'
     *       tongues further) to the summit share 240 above it; below the line only on real mountain ground. No height
     *       limit: tongues go as far down as the mountain sends them.</li>
-    *   <li>Gentle ground keeps the cover of older worlds (gentleWeight): gentle lowland by relief and slope below the zone,
+    *   <li>Gentle ground keeps Still Life's own cover (gentleWeight): gentle lowland by relief and slope below the zone,
     *       and in cold country (temperature from -0.4 down) gentle uplands whatever the line: none, up to light patches
     *       (curvePatches) from {@link #polarLine} up, which reaches the sea only where Still Life's arctic begins.</li>
     * </ul>
@@ -267,7 +214,7 @@ final class SnowModel {
       return Math.min(curveShare(d, snow, standing), patches) * w;
    }
 
-   /** Zone of the curve (format 18): full cover ZONE_TOP blocks above the climate-shifted line, none ZONE_BOTTOM below. */
+   /** Zone of the curve: full cover ZONE_TOP blocks above the climate-shifted line, none ZONE_BOTTOM below. */
    static final double ZONE_BOTTOM = -170.0;
    static final double ZONE_TOP = 240.0;
    /** The most wet climates lower the line by, and how much longer their tongues reach per unit of snowiness above 1. */
@@ -331,7 +278,7 @@ final class SnowModel {
    /** Blocks above the climate-shifted line over which the cold-country gentle-upland rule fades out. */
    static final double COLD_UPLAND_FADE_FROM = 60.0;
    static final double COLD_UPLAND_FADE_TO = 160.0;
-   /** Coverage over which snow on high ground is deep however near the edge of the patch (format 18). */
+   /** Coverage over which snow on high ground is deep however near the edge of the patch. */
    static final double DEEP_FROM = 0.78;
    static final double DEEP_TO = 0.93;
 
@@ -363,7 +310,7 @@ final class SnowModel {
    }
 
    /**
-    * How much the column is gentle ground that keeps the cover of older worlds (0..1).
+    * How much the column is gentle ground that keeps Still Life's own cover (0..1).
     * <ul>
     *   <li>Gentle lowland by the land itself, not by height: ground standing little above its valley floor (25 to 70
     *       blocks) and gentle (slope over 8 blocks 0.35 to 0.7), below the zone (from 20 above the line down, full 60
@@ -415,8 +362,6 @@ final class SnowModel {
    static final double POLAR_PATCHES = 0.5;
    /** How fast the polar snow line rises above the sea towards the warm side (blocks per unit of Still Life's temperature). */
    static final double POLAR_RISE = 3000.0;
-   /** How far below the polar snow line its patches reach (blocks, before the climate scales it). */
-   static final double POLAR_REACH = 40.0;
 
    /**
     * The polar snow line here, in blocks above sea level: at the sea where Still Life's temperature is POLAR_T, below it
@@ -436,8 +381,6 @@ final class SnowModel {
    /** Still Life's warm edge of the tundra band (where its taiga begins). */
    static final float POLAR_END = -0.56F;
 
-   /** How far below the snow line leftover snow reaches (blocks, before the climate scales it). */
-   static final double REACH = 120.0;
 
    /** Score: at least 0 where the column holds snow. */
    static double score(float keep, double coverage) {

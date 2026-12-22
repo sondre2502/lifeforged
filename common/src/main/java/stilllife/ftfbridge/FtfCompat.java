@@ -42,8 +42,11 @@ final class FtfCompat {
          {"cell.Cell", "field", "controlPoint"},
          {"cell.Cell", "field", "continentId"},
          {"cell.Cell", "field", "terrain"},
-         {"cell.rivermap.ContinentalHydrology", "method", "getComplexWaterHeight", float.class, float.class, float.class},
-         {"cell.rivermap.wetland.Wetland", "method", "apply", FTF + "cell.Cell", float.class, float.class, float.class, float.class},
+         {"cell.rivermap.ContinentalHydrology", "method", "getComplexWaterHeight", float.class, float.class, float.class, FTF + "cell.heightmap.Levels"},
+         {"cell.Cell", "field", "upliftVerticalScale"},
+         {"cell.Cell", "field", "riverZone"},
+         {"cell.Cell", "field", "alluvialWetland"},
+         {"cell.rivermap.RiverZone", "method", "name"},
          {"feature.ScreeFeature$Config", "method", "rockSteepness"},
          {"feature.ScreeFeature$Config", "method", "slopeModifier"},
          {"cell.terrain.Terrain", "method", "isDeepOcean"},
@@ -104,7 +107,6 @@ final class FtfCompat {
       String voronoi = "cell.continent.uplift.PlateUpliftBridge$CellVoronoi";
       Object[][] needed = new Object[][]{
          {uplift, "method", "getPlateUpliftBridge"},
-         {uplift, "method", "getBridgeChance"},
          {uplift, "method", "canBridge", int.class, int.class},
          {plates, "method", "getVoronoi", int.class, int.class},
          {voronoi, "field", "centroidX"},

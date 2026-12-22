@@ -14,16 +14,13 @@ import org.slf4j.LoggerFactory;
 
 /**
  * The loader-independent part of the mod's start-up. The NeoForge and Fabric entry points (in the neoforge and fabric
- * modules) call {@link #init} first, register the two features, add them to their biomes, and call {@link #serverStarting}
+ * modules) call {@link #init} first, register its feature, add the features to their biomes, and call {@link #serverStarting}
  * and {@link #serverStopped} around every world.
  */
 public final class StillLifeFtfBridge {
    public static final String MOD_ID = "stilllife_ftf_bridge";
    static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
 
-   /** Sulfur and cinnabar rock in VanillaBackport's Sulfur Caves: biomes tagged {@link #HAS_SULFUR_ROCK}, raw generation step. */
-   public static final ResourceLocation SULFUR_ROCK = id("sulfur_rock");
-   public static final TagKey<Biome> HAS_SULFUR_ROCK = TagKey.create(Registries.BIOME, id("has_sulfur_rock"));
    /** Standing water in Still Life's wetlands and salt lakes: biomes tagged {@link #HAS_WETLAND_POOLS}, lakes step. */
    public static final ResourceLocation WETLAND_POOLS = id("wetland_pools");
    /** Surface rule condition: the column's surface layer (see {@link SurfaceLayer}); registered for datapacks too. */
@@ -39,8 +36,9 @@ public final class StillLifeFtfBridge {
    /** The riverside plant features, in vegetal decoration order (trees first). */
    public static final java.util.List<ResourceLocation> RIVERSIDE = java.util.List.of(
       id("riverside_willows"), id("riverside_birches"), id("riverside_reeds"), id("riverside_plants"),
+      id("floodplain_reeds"), id("floodplain_plants"),
       // above the trees (every overworld biome; the filter decides where): the trees and shrubs that break up the treeline,
-      // ledges, hollows (docs/bridge.md, section 15, "Mountain vegetation zones"); the belt's ground and plants per biome
+      // ledges, hollows (docs/datapacks.md); the belt's ground and plants per biome
       // group are BELT_GROUPS
       id("treeline_clumps"), id("treeline_singles"), id("krummholz"), id("talus_pioneers"), id("talus_pioneers_toe"),
       id("ledge_shrubs"), id("alpine_flowers"), id("ledge_turf"), id("ledge_moss_dark"), id("ledge_plants"),
@@ -138,11 +136,6 @@ public final class StillLifeFtfBridge {
     */
    public static com.mojang.serialization.MapCodec<TerrainCondition> terrainConditionCodec() {
       return TerrainCondition.MAP_CODEC;
-   }
-
-   /** The sulfur rock feature (registered whatever the config says: it does nothing outside the Sulfur Caves or when off). */
-   public static Feature<NoneFeatureConfiguration> sulfurRockFeature() {
-      return new SulfurRockFeature(NoneFeatureConfiguration.CODEC);
    }
 
    /** The wetland pools feature (does nothing unless the world has wetland_pools on). */

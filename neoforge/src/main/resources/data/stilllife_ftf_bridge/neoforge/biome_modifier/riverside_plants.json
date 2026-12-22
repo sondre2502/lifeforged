@@ -5,7 +5,9 @@
     "stilllife_ftf_bridge:riverside_willows",
     "stilllife_ftf_bridge:riverside_birches",
     "stilllife_ftf_bridge:riverside_reeds",
-    "stilllife_ftf_bridge:riverside_plants"
+    "stilllife_ftf_bridge:riverside_plants",
+    "stilllife_ftf_bridge:floodplain_reeds",
+    "stilllife_ftf_bridge:floodplain_plants"
   ],
   "step": "vegetal_decoration"
 }

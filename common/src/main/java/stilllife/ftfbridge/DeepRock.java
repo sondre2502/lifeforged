@@ -1,5 +1,8 @@
 package stilllife.ftfbridge;
 
+import etcodehome.freeterraforged.world.worldgen.cell.Cell;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
@@ -77,6 +80,9 @@ final class DeepRock {
 
    /** Tilt style of a province: flat 35%, dipping 30%, folded 35%. */
    static int style(Provinces.Province p, long seed) {
+      if (PaintedCountry.at(p, seed)) {
+         return FLAT;
+      }
       float t = CoverNoise.hash(seed, p.id(), 7, 745);
       return t < 0.35F ? FLAT : t < 0.65F ? DIPPING : FOLDED;
    }
@@ -89,9 +95,14 @@ final class DeepRock {
     * andesitic (volcanic) bodies have no cap. Returns the units and whether the first is a cap.
     *
     * @param flags bit 0: kaolin clay rock may occur (dry, Nature's Spirit); bit 1: Nature's Spirit installed; bit 2: drier
-    *              half of the climate (travertine); bit 3: Create installed (its limestone)
+    *              half of the climate (travertine); bit 3: Create installed (its limestone);
+    *              bit 4: painted country (terracotta)
     */
    static Strata.Suite[] stack(Provinces.Province p, long seed, int flags) {
+      if ((flags & 16) != 0) {
+         CAPPED.set(false);
+         return new Strata.Suite[] {Strata.Suite.PAINTED};
+      }
       boolean ns = (flags & 2) != 0;
       Strata.Suite t = Strata.suite(p, seed, (flags & 1) != 0);
       if ((t == Strata.Suite.LIMESTONE || t == Strata.Suite.DOLOMITE) && ns && (flags & 4) != 0
@@ -249,7 +260,7 @@ final class DeepRock {
 
    // ------------------------------------------------------------------ per column
 
-   /** What a column needs at every height (attached to Strata.Column with rock_strata=deep). */
+   /** What a column needs at every height (attached to Strata.Column). */
    static final class Col {
       int n;
       Strata.Suite[][] stack = new Strata.Suite[MAX_P][];
@@ -266,6 +277,8 @@ final class DeepRock {
       /** The regional ground level at the column (see {@link #regional}). */
       float region;
       float und;
+      /** Painted country: Strata.paintedOffset at the column. */
+      float painted;
       float base;
       int knot = Integer.MIN_VALUE;
       final float[] k0 = new float[5];
@@ -286,21 +299,24 @@ final class DeepRock {
    private static final java.util.Set<Integer> LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
    /**
-    * Prepares c (already set by Strata.Column.set for the blend) for rock_strata=deep.
+    * Prepares c (already set by Strata.Column.set) for the provinces of the blend.
     *
     * @param flags per province of the blend, see {@link #stack}
     */
    static void setup(Strata.Column c, long seed, int x, int z, Provinces.Blend blend, int[] flags) {
-      Col d = c.deepCache;
-      if (d == null) {
-         d = new Col();
-         c.deepCache = d;
-      }
+      Col d = c.deep;
       Provinces.Province[] ps = blend.provinces();
       // every province of the blend (where four meet, dropping one made a straight vertical step in the rock)
       int n = Math.min(MAX_P, ps.length);
       d.n = n;
       d.region = regional(x, z);
+      d.painted = 0.0F;
+      for (int i = 0; i < n; i++) {
+         if ((flags[i] & 16) != 0) {
+            d.painted = Strata.paintedOffset(seed, x, z);
+            break;
+         }
+      }
       for (int i = 0; i < n; i++) {
          Provinces.Province p = ps[i];
          Strata.Suite[] st = stack(p, seed, flags[i]);
@@ -351,7 +367,6 @@ final class DeepRock {
       d.und = (CoverNoise.value2(seed, x, z, 931, 420.0F) - 0.5F) * 56.0F;
       d.base = sea - 14 + (CoverNoise.value2(seed, x, z, 935, 260.0F) - 0.5F) * 60.0F;
       d.knot = Integer.MIN_VALUE;
-      c.deep = d;
    }
 
    /** The smooth terms at knot height y: undulation, warp x, warp z, bed thickness factor, border tongue scale. */
@@ -369,7 +384,7 @@ final class DeepRock {
    }
 
    /**
-    * The rock at height y of a prepared column (rock_strata=deep): Strata.STONE below the base. Smooth terms are linear
+    * The rock at height y of a prepared column: Strata.STONE below the base. Smooth terms are linear
     * between knots every 4 blocks of height (a pure function of position, the same for the skin and the body).
     */
    static int rock(Strata.Column c, int y, float wet, float joint) {
@@ -444,6 +459,9 @@ final class DeepRock {
       Strata.Suite[] st = d.stack[i];
       int unit = Math.min(d.capped[i] ? level : Math.max(0, level - 1), st.length - 1);
       Strata.Suite s = st[unit];
+      if (s == Strata.Suite.PAINTED) {
+         return Strata.painted(c, d.painted, y);
+      }
       float bedded = d.bedded[i][unit];
       int rock = s.main;
       if (bedded > 0.0F) {
@@ -478,6 +496,66 @@ final class DeepRock {
    private static final java.util.concurrent.atomic.AtomicLong NANOS = new java.util.concurrent.atomic.AtomicLong();
    private static final java.util.concurrent.atomic.AtomicLong CHUNKS = new java.util.concurrent.atomic.AtomicLong();
    private static final java.util.concurrent.atomic.AtomicLong BLOCKS = new java.util.concurrent.atomic.AtomicLong();
+
+   /**
+    * Painted country, at the end of the surface step (before ores, caves' decoration and structures): the rock Still Life
+    * lays in the first ~20 blocks under the ground, following the surface (mostly one grey terracotta), becomes the bands,
+    * so slopes and cliffs cut through them.
+    */
+   static void paint(WorldGenLevel level, ChunkAccess chunk) {
+      if (!GroundCover.deepRocks()) {
+         return;
+      }
+      long seed = level.getSeed();
+      int x0 = chunk.getPos().getMinBlockX();
+      int z0 = chunk.getPos().getMinBlockZ();
+      BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+      for (int lz = 0; lz < 16; lz++) {
+         for (int lx = 0; lx < 16; lx++) {
+            int x = x0 + lx;
+            int z = z0 + lz;
+            if (!paintedNear(seed, x, z)) {
+               continue;
+            }
+            Strata.Column col = GroundCover.column(seed, x, z);
+            int y = FtfTerrain.ground(level, x, z);
+            boolean dry = chunk.getBlockState(pos.set(x, y + 1, z)).getFluidState().isEmpty();
+            boolean loose = GroundCover.patch(seed, x, z, 169, 5.0F) < 0.5F;
+            // sand and soil lie on ledges and gentle ground; steep faces are bare
+            int drop = y - Math.min(Math.min(FtfTerrain.estimate(level, x + 1, z), FtfTerrain.estimate(level, x - 1, z)),
+               Math.min(FtfTerrain.estimate(level, x, z + 1), FtfTerrain.estimate(level, x, z - 1)));
+            Cell cell = FtfTerrain.cell(level, x, z);
+            boolean face = dry && cell != null && (cell.gradient > 0.6F + 0.15F * GroundCover.patch(seed, x, z, 171, 7.0F) || drop >= 4);
+            for (int yy = y; yy > y - SKIN_DEPTH && yy > level.getMinBuildHeight(); yy--) {
+               BlockState st = chunk.getBlockState(pos.set(x, yy, z));
+               // grey scree becomes crumbled terracotta and dirt (not the beds of rivers and lakes)
+               boolean scree = dry && (st.is(Blocks.GRAVEL) || st.is(Blocks.COBBLESTONE));
+               boolean cover = dry && (yy < y ? drop >= 2 && yy >= y - drop : face) && cover(st);
+               if (!scree && !cover && !st.is(BlockTags.TERRACOTTA) && !skin(st) && !GroundCover.genericStone(st)) {
+                  continue;
+               }
+               int r = rock(col, yy, 0.0F, 0.0F);
+               if (r >= Strata.T_PLAIN) {
+                  chunk.setBlockState(pos, scree && loose && !face ? Blocks.COARSE_DIRT.defaultBlockState() : GroundCover.rockBlock(r), false);
+               }
+            }
+         }
+      }
+   }
+
+   private static boolean cover(BlockState s) {
+      return s.is(BlockTags.SAND) || s.is(BlockTags.DIRT) || s.is(Blocks.PACKED_MUD) || s.is(Blocks.SANDSTONE) || s.is(Blocks.RED_SANDSTONE);
+   }
+
+   /** True when one of the provinces sharing this column is painted country. */
+   private static boolean paintedNear(long seed, int x, int z) {
+      for (Provinces.Province p : Provinces.blend(seed, x, z, Provinces.BLEND).provinces()) {
+         if (PaintedCountry.at(p, seed)) {
+            return true;
+         }
+      }
+      return false;
+   }
 
    /** Blocks under the ground surface that keep Still Life's geology skin (see the pass). */
    static final int KEEP_SKIN = 4;
@@ -584,12 +662,12 @@ final class DeepRock {
                   continue;
                }
                if (col == null) {
-                  col = GroundCover.deepColumn(seed, x, z);
+                  col = GroundCover.column(seed, x, z);
                   if (col == null) {
                      return;
                   }
                }
-               int r = Strata.rock(col, yy, 0.0F, 0.0F);
+               int r = rock(col, yy, 0.0F, 0.0F);
                if (r != Strata.STONE) {
                   sec.setBlockState(lx, yy & 15, lz, GroundCover.rockBlock(r));
                   changed++;
@@ -607,12 +685,12 @@ final class DeepRock {
                      continue;
                   }
                   if (col == null) {
-                     col = GroundCover.deepColumn(seed, x, z);
+                     col = GroundCover.column(seed, x, z);
                      if (col == null) {
                         return;
                      }
                   }
-                  BlockState rb = GroundCover.rockBlock(Strata.rock(col, yy, 0.0F, 0.0F));
+                  BlockState rb = GroundCover.rockBlock(rock(col, yy, 0.0F, 0.0F));
                   if (rb != st) {
                      sec.setBlockState(lx, yy & 15, lz, rb);
                      changed++;

@@ -249,11 +249,6 @@ final class TalusField {
       return (a[i + N - 1] + 2.0F * a[i + N] + a[i + N + 1] - a[i - N - 1] - 2.0F * a[i - N] - a[i - N + 1]) * 0.125F;
    }
 
-   /** True when the column at window index i is bare rock by FTF's rules (cliff, or above the rock line). */
-   boolean isRock(int i) {
-      return this.slope[i] > this.rockSteep || this.h[i] > this.rockLine[i];
-   }
-
    /**
     * Traces the fall line up from world x/z and fills in the trace results (dSrc, runout, strong, streaks, fall).
     *
@@ -631,10 +626,5 @@ final class TalusField {
          }
       }
       return low;
-   }
-
-   /** True when the column's ground falls to the south (+z) by at least half a block per block, more than east or west. */
-   boolean facesSouth() {
-      return this.fall >= 0.5F && this.fallZ > 0.0F && Math.abs(this.fallZ) >= Math.abs(this.fallX);
    }
 }

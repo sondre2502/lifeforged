@@ -4,6 +4,7 @@ import etcodehome.freeterraforged.data.worldgen.preset.PresetManager.PM;
 import etcodehome.freeterraforged.world.worldgen.GeneratorContext;
 import etcodehome.freeterraforged.world.worldgen.cell.climate.ClimateModule;
 import etcodehome.freeterraforged.world.worldgen.cell.heightmap.Levels;
+import java.lang.reflect.Field;
 
 /**
  * coastal_moisture_reach (format 20): FreeTerraForged's Coastal Moisture Boost read as a boost of the coast.
@@ -22,6 +23,11 @@ import etcodehome.freeterraforged.world.worldgen.cell.heightmap.Levels;
  * unchanged; the snow model reads the humidity without it (the climate around a mountain: with the rain shadow the tallest
  * peaks got less snow than their foothills).
  *
+ * <p>FTF 1.0.0054 adds a third step after those two, for its river floodplains ({@code Cell.alluvialWetland}, 0..1): humidity
+ * is pulled up towards a wet target. That is not in {@code modifyMoisture}, so it is taken off first and put back last
+ * ({@link #dried}, {@link #soaked}); otherwise a floodplain would be read as part of the moisture noise. Snow leaves it out:
+ * wet ground is not a snowier climate.
+ *
  * <p>FTF is an unstable release and this depends on its formula, so nothing here is assumed: {@link #of} compares this
  * class's own forward model with FTF's {@code modifyMoisture} on a grid of heights and moistures when a world is built, and
  * when they differ, or any FTF member is missing, the world keeps FTF's humidity as it is (and the log says so).
@@ -32,10 +38,15 @@ final class CoastalMoisture {
    private static final double TOLERANCE = 0.002;
    private final Levels levels;
    private final double reach;
+   /** FTF's floodplain humidity target (-1..1) and its strength at alluvialWetland 1 (ClimateModule's own constants). */
+   private final double wetTarget;
+   private final double wetBlend;
 
-   private CoastalMoisture(Levels levels, double reach) {
+   private CoastalMoisture(Levels levels, double reach, double wetTarget, double wetBlend) {
       this.levels = levels;
       this.reach = reach;
+      this.wetTarget = wetTarget;
+      this.wetBlend = wetBlend;
    }
 
    /** The model for a world, or null when the option is off (0) or FTF's moisture does not follow the formula above. */
@@ -45,7 +56,12 @@ final class CoastalMoisture {
          return null;
       }
       try {
-         CoastalMoisture model = new CoastalMoisture(ctx.levels, reach);
+         double wetTarget = constant("ALLUVIAL_WETLAND_MOISTURE_TARGET");
+         double wetBlend = constant("ALLUVIAL_WETLAND_MOISTURE_BLEND");
+         if (!(wetBlend >= 0.0 && wetBlend < 1.0)) {
+            throw new IllegalStateException("floodplain humidity blend " + wetBlend);
+         }
+         CoastalMoisture model = new CoastalMoisture(ctx.levels, reach, wetTarget, wetBlend);
          ClimateModule ftf = ctx.heightmap.climate().biomeNoise();
          Levels l = ctx.levels;
          for (int i = 0; i <= 8; i++) {
@@ -69,6 +85,24 @@ final class CoastalMoisture {
             + "FreeTerraForged's humidity is used as it is", StillLifeFtfBridge.MOD_ID, t.toString());
          return null;
       }
+   }
+
+   private static double constant(String name) throws ReflectiveOperationException {
+      Field f = ClimateModule.class.getDeclaredField(name);
+      f.setAccessible(true);
+      return f.getFloat(null);
+   }
+
+   /** FTF's floodplain step on a humidity (-1..1): towards the wet target, never drier. */
+   private double soaked(double humidity, float alluvial) {
+      double k = clamp01(alluvial) * this.wetBlend;
+      return humidity + (Math.max(humidity, this.wetTarget) - humidity) * k;
+   }
+
+   /** The humidity before FTF's floodplain step ({@link #soaked} undone). */
+   private double dried(double humidity, float alluvial) {
+      double k = clamp01(alluvial) * this.wetBlend;
+      return humidity >= this.wetTarget ? humidity : (humidity - this.wetTarget * k) / (1.0 - k);
    }
 
    // FTF reads its static preset copy for every column, so this does too: the two can never disagree
@@ -116,19 +150,19 @@ final class CoastalMoisture {
 
    /**
     * The humidity (-1..1) for the biome lookup where FTF's is `ftfMoisture`: the boost by the distance from the sea
-    * (blocks), FTF's rain shadow as it is.
+    * (blocks), FTF's rain shadow and floodplains (`alluvial` = Cell.alluvialWetland) as they are.
     */
-   float biome(float ftfMoisture, float height, double seaDistance) {
-      double raw = this.raw(ftfMoisture, height);
+   float biome(float ftfMoisture, float height, float alluvial, double seaDistance) {
+      double raw = this.raw((float)this.dried(ftfMoisture, alluvial), height);
       if (Double.isNaN(raw)) {
          return ftfMoisture;
       }
-      return (float)(this.shadow(this.boosted(raw, height, this.coast(seaDistance)), height) * 2.0 - 1.0);
+      return (float)this.soaked(this.shadow(this.boosted(raw, height, this.coast(seaDistance)), height) * 2.0 - 1.0, alluvial);
    }
 
-   /** The humidity (-1..1) the snow model reads: as {@link #biome} without the rain shadow. */
-   float snow(float ftfMoisture, float height, double seaDistance) {
-      double raw = this.raw(ftfMoisture, height);
+   /** The humidity (-1..1) the snow model reads: as {@link #biome} without the rain shadow and floodplains. */
+   float snow(float ftfMoisture, float height, float alluvial, double seaDistance) {
+      double raw = this.raw((float)this.dried(ftfMoisture, alluvial), height);
       if (Double.isNaN(raw)) {
          return ftfMoisture;
       }
