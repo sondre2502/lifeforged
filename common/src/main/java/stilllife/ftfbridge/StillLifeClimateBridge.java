@@ -49,7 +49,6 @@ public final class StillLifeClimateBridge {
    private static final double[] CONT_DISTANCES = new double[]{-1.0, 0.0, 50.0, 110.0, 170.0, 320.0, 690.0, 1180.0, 1380.0};
    private static final double[] CONT = new double[]{-0.15, -0.109, 0.02, 0.141, 0.158, 0.167, 0.189, 0.364, 0.418};
    private static final double[] DEFAULT_EDGE = new double[]{0.2, 0.235, 0.255, 0.269, 0.299, 0.367, 0.525, 0.708, 0.793};
-   private static final float FTF_DEPTH_PER_BLOCK = 0.0078125F;
    private static final double LITHO_BOTTOM = -64.0;
    private static final double[] LITHO_DEPTH = new double[]{
       0.0, 0.08, 0.153, 0.226, 0.296, 0.363, 0.426, 0.488, 0.546, 0.606, 0.665, 0.724, 0.78, 0.842, 0.903, 0.959, 1.035, 1.09, 1.174
@@ -81,8 +80,14 @@ public final class StillLifeClimateBridge {
    private static final int[] FLAT_DX = {1, -1, 0, 0};
    private static final int[] FLAT_DZ = {0, 0, 1, -1};
    private static final double FLAT_RELIEF = 4.0;
-   /** Salt lakes may sit this much higher than swamp_max_height (dry inland basins are often raised). */
+   /** Salt lakes may sit this much higher than swamp_max_height in format 20 worlds (dry inland basins are often raised). */
    private static final double SALT_LAKE_EXTRA_HEIGHT = 25.0;
+   /** The same flatness for salt lakes, whose sheets of water need level ground. */
+   private static final double SALT_LAKE_RELIEF = 2.0;
+   /** Width in blocks of the ragged band where two biome sets meet. */
+   private static final double SET_BLEND = 384.0;
+   /** With mountain_snow off, the lowest this many blocks of a snowy peaks cap have patchy snow. */
+   private static final double CAP_FADE = 24.0;
    // share of the patch noise above each threshold (measured over several seeds)
    private static final double[] MASK_COVER = new double[]{0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6};
    private static final double[] MASK_THRESHOLD = new double[]{
@@ -93,21 +98,11 @@ public final class StillLifeClimateBridge {
    static final double YL_PEAKS = bandStart(0.56666666);
    // and where its highland band (weirdness 0.267) starts
    static final double YL_HIGH = bandStart(0.26666668);
-   // peak_line_variation acts from here up (full from PEAK_SHIFT_FULL), so lowland bands, beaches and wetlands never move
+   // the mountain bands move with the snow line from here up, so lowland bands, beaches and wetlands never move
    private static final double PEAK_SHIFT_FROM = 140.0;
-   private static final double PEAK_SHIFT_FULL = 175.0;
-   // mountain_cooling ramps in from the alpine band (YL_ALPINE) to the snowy peaks band (YL_PEAKS). Worlds saved by 5.6
-   // (format 15) ramp from this Still Life height inside the highland band instead. Still Life's highland band holds forests
-   // at its cold end (coniferous, larch, spruce-fir, wooded highlands) and open biomes at its warm end, so cooling it turned
-   // the top of every open highland into a thin forest strip just under the alpine band; the alpine band has no forests.
-   private static final double COOL_FROM_5_6 = 160.0;
-   // -Dstilllife_ftf_bridge.legacyCooling=true: the 5.6 ramp in every world, for comparisons only
-   private static final boolean LEGACY_COOLING = Boolean.getBoolean("stilllife_ftf_bridge.legacyCooling");
-   // and only near the surface: FTF never gives the first ~29 blocks below the ground a cave biome, so this covers every
+   // mountain_cooling acts only near the surface: FTF never gives the first ~29 blocks below the ground a cave biome, so this covers every
    // surface biome while cave biomes below keep the climate of the column
    private static final double COOL_MAX_BELOW = 24.0;
-   // Still Life's polar line: below it the alpine band is a polar snowy peaks cap
-   private static final float POLAR_T = -0.56F;
    // 5-95% range of 0.7 * big + 0.3 * mid (measured)
    private static final double PEAK_NOISE_RANGE = 0.375;
    // standard deviation of the dither noise (Still Life's surface_dithered settings; measured)
@@ -174,7 +169,7 @@ public final class StillLifeClimateBridge {
          new XoroshiroRandomSource(seed ^ 2117770257L), -13, new double[]{1.25, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5}
       );
       double equatorZ = (temperature.getValue(0.0, 0.0, 0.0) * 0.25 - 0.5) * 43000.0;
-      // format 18 band placement, in blocks of this world: where the bands may start to move (Still Life height 140, as
+      // band placement, in blocks of this world: where the bands may start to move (Still Life height 140, as
       // peak_line_variation), today's highland start, the alpine band's thickness, the least highland belt kept (80% of
       // today's) and so the lowest the line of the mountain biomes goes
       double lowY = fromLitho(s.heights, PEAK_SHIFT_FROM);
@@ -182,11 +177,11 @@ public final class StillLifeClimateBridge {
       double alpThick = fromLitho(s.heights, YL_PEAKS) - fromLitho(s.heights, YL_ALPINE);
       double highMin = 0.8 * (fromLitho(s.heights, YL_ALPINE) - highY);
       double[] snow = snowLines(settings, lock, s.heights);
-      if (EQUATOR_LOGGED.add(seed) && (settings.stillLifeLatitude() || settings.snowCurve())) {
+      if (EQUATOR_LOGGED.add(seed)) {
          StillLifeFtfBridge.LOG.info("[{}] {}{}", StillLifeFtfBridge.MOD_ID,
             settings.stillLifeLatitude() ? "Still Life's equator lies at z = " + Math.round(-equatorZ) : "latitude=ftf",
-            settings.snowCurve() ? String.format(Locale.ROOT, "; snow line from Y %.0f (equator) to Y %.0f (warm edge of the tundra), vertical scale %.3f; mountain biome line at least Y %.0f",
-               snow[0], snow[1], snow[2], lowY + alpThick + highMin) : "");
+            String.format(Locale.ROOT, "; snow line from Y %.0f (equator) to Y %.0f (warm edge of the tundra), vertical scale %.3f; mountain biome line at least Y %.0f",
+               snow[0], snow[1], snow[2], lowY + alpThick + highMin));
       }
       NormalNoise dryWetlands = NormalNoise.create(new XoroshiroRandomSource(seed ^ 7640891576956012809L), -9, new double[]{1.0, 1.0, 0.5});
       NormalNoise setWarpX = NormalNoise.create(new XoroshiroRandomSource(seed ^ 0x2545F4914F6CDD1DL), -8, new double[]{1.0, 0.6, 0.35});
@@ -224,7 +219,7 @@ public final class StillLifeClimateBridge {
          ctx, seed, lock, settings, variant, temperature, equatorZ, s.heights, s.edge, dryWetlands,
          NormalNoise.create(new XoroshiroRandomSource(seed ^ 0x57E7_1A4D_57E7_1A4DL), -7, new double[]{1.0, 0.7, 0.5}),
          Wetness.threshold(settings.wetlands()), maskThreshold(settings.aspenSwamps()), maskThreshold(settings.saltLakes()), setWarpX, setWarpZ,
-         peakBig, peakMid, capDither, fromLitho(s.heights, YL_PEAKS), fromLitho(s.heights, YL_ALPINE),
+         peakBig, peakMid, capDither,
          lowY, highY, alpThick, highMin, lowY + alpThick + highMin,
          Math.sqrt(settings.biomeSetRegionSize() / 100.0 * landArea), Math.sqrt(landArea), continentSpacing, landControlPoint,
          NormalNoise.create(new XoroshiroRandomSource(seed ^ 0x3C6EF372FE94F82BL), -10, new double[]{1.0, 0.5}),
@@ -262,13 +257,9 @@ public final class StillLifeClimateBridge {
                float hb = w.coastalMoisture == null ? cell.moisture : w.coastalMoisture.biome(cell.moisture, cell.height, cell.alluvialWetland, seaDistance);
                float hs = w.coastalMoisture == null ? cell.moisture : w.coastalMoisture.snow(cell.moisture, cell.height, cell.alluvialWetland, seaDistance);
                sb.append(String.format(Locale.ROOT, ",%.3f,%.3f,%.0f", hb, hs, seaDistance)).append(',').append(cell.terrain.getName()).append(String.format(Locale.ROOT, ",%.4f,%.3f", cell.controlPoint, cell.temperature));
-               if (w.settings.snowCurve()) {
-                  double st = w.settings.stillLifeLatitude() ? t : ftfSeaTemperature(w, x, z);
-                  float sn = MountainSnow.snowiness(hs, GroundCover.patch(w.seed, x, z, 131, 1100.0F), 0.0F);
-                  sb.append(String.format(Locale.ROOT, ",%.0f,%.0f", snowLine(w, st), bandLine(w, st, sn)));
-               } else {
-                  sb.append(",,");
-               }
+               double st = w.settings.stillLifeLatitude() ? t : ftfSeaTemperature(w, x, z);
+               float sn = MountainSnow.snowiness(hs, GroundCover.patch(w.seed, x, z, 131, 1100.0F), 0.0F);
+               sb.append(String.format(Locale.ROOT, ",%.0f,%.0f", snowLine(w, st), bandLine(w, st, sn)));
                sb.append(System.lineSeparator());
             }
          }
@@ -383,7 +374,7 @@ public final class StillLifeClimateBridge {
          final int cellContinentX = cell.continentX;
          final int cellContinentZ = cell.continentZ;
          final float cellControl = cell.controlPoint;
-         // coastal_moisture_reach (format 20): FTF's moisture boost by the distance from the sea. Applied as a difference to
+         // coastal_moisture_reach: FTF's moisture boost by the distance from the sea. Applied as a difference to
          // the humidity FTF asked for, so whatever FTF does to it underground stays.
          long humidityQ = target.humidity();
          float snowHumidity = Climate.unquantizeCoord(humidityQ);
@@ -401,26 +392,20 @@ public final class StillLifeClimateBridge {
             tLat = 0.2 * w.temperature.getValue(bx * 1.1, 0.0, bz * 1.1) + 1.0 - 2.0 * Math.abs(bz + w.equatorZ) / w.settings.poleDistance();
             temperature = Climate.quantizeCoord((float)tLat);
          }
-         boolean curve = w.settings.snowCurve();
-         if (curve && !w.settings.stillLifeLatitude()) {
-            // latitude=ftf (format 19): the curve reads FreeTerraForged's temperature at sea level (its own altitude cooling
+         if (!w.settings.stillLifeLatitude()) {
+            // latitude=ftf: the snow-line curve reads FreeTerraForged's temperature at sea level (its own altitude cooling
             // taken out); the biome lookup keeps FTF's temperature as it is
             tLat = quartTemperature(w, qx, qz);
          }
          double yBand = yL;
-         if (curve) {
-            // format 18: Still Life's bands placed under this column's own line (the snow-line curve, never below the floor,
-            // minus the rock belt where the peaks are bare rock), which wanders with peak_line_variation; land below the
-            // fade-in height keeps its band
-            if (!submerged && y > w.lowY) {
-               float snowiness = MountainSnow.snowiness(snowHumidity, GroundCover.patch(w.seed, bx, bz, 131, 1100.0F),
-                  w.settings.stillLifeLatitude() ? (float)clamp(1.0 - 2.0 * Math.abs(bz + w.equatorZ) / w.settings.poleDistance(), -1.0, 1.0) : 0.0F);
-               double line = Math.max(bandLine(w, tLat, snowiness) - peakNoiseShift(w, ctx, qx, qz), w.lowY + w.alpThick + 10.0 * w.vs);
-               yBand = bandHeight(w, y, line);
-            }
-         } else if (!submerged && (w.settings.peakLineVariation() > 0.0 || w.settings.snowLineClimate() > 0.0) && yL > PEAK_SHIFT_FROM) {
-            double ramp = clamp((yL - PEAK_SHIFT_FROM) / (PEAK_SHIFT_FULL - PEAK_SHIFT_FROM), 0.0, 1.0);
-            yBand = toLitho(heights, y + ramp * peakShift(w, ctx, qx, qz));
+         if (!submerged && y > w.lowY) {
+            // Still Life's bands placed under this column's own line (the snow-line curve, never below the floor, minus the
+            // rock belt where the peaks are bare rock), which wanders with peak_line_variation; land below the fade-in
+            // height keeps its band
+            float snowiness = MountainSnow.snowiness(snowHumidity, GroundCover.patch(w.seed, bx, bz, 131, 1100.0F),
+               w.settings.stillLifeLatitude() ? (float)clamp(1.0 - 2.0 * Math.abs(bz + w.equatorZ) / w.settings.poleDistance(), -1.0, 1.0) : 0.0F);
+            double line = Math.max(bandLine(w, tLat, snowiness) - peakNoiseShift(w, ctx, qx, qz), w.lowY + w.alpThick + 10.0 * w.vs);
+            yBand = bandHeight(w, y, line);
          }
          double magnitude = submerged ? 0.0 : ridgeMagnitude(yBand);
          // Beaches. Still Life's beach biomes are coastal points (continentalness up to 0.02) in the weirdness band 0.05-0.08. On
@@ -483,7 +468,7 @@ public final class StillLifeClimateBridge {
             double threshold = aspen ? w.aspenThreshold : saltFlat ? w.saltThreshold : Double.POSITIVE_INFINITY;
             if (threshold != Double.POSITIVE_INFINITY && w.dryWetlands.getValue(bx, 0.0, bz) > threshold) {
                // reads the neighbouring cells; `cell` may be reused by these lookups, so it is not used after this
-               dryWetland = relief(ctx, bx, bz, y, 16) <= (saltFlat ? w.settings.saltLakeMaxRelief() : FLAT_RELIEF);
+               dryWetland = relief(ctx, bx, bz, y, 16) <= (saltFlat ? SALT_LAKE_RELIEF : FLAT_RELIEF);
             }
          }
 
@@ -496,7 +481,7 @@ public final class StillLifeClimateBridge {
             // on the shore the band beside the water, where Still Life has its mangroves
             weirdness = Climate.quantizeCoord((float)Math.copySign(inland < BEACH_C_MAX ? DELTA_W : wetMagnitude(Math.abs(wv)), wv));
          }
-         // coastal_biomes (format 20): low coastal land past the beach takes the band above the beach band where that gives
+         // coastal_biomes: low coastal land past the beach takes the band above the beach band where that gives
          // one of Still Life's coast-only biomes (CoastalBiomes); wetlands keep theirs
          if (w.settings.coastalBiomes() && !ocean && !submerged && wetland == 0.0 && magnitude >= BEACH_W_MIN && magnitude < BEACH_W_MAX) {
             float c = Climate.unquantizeCoord(continentalness);
@@ -509,12 +494,9 @@ public final class StillLifeClimateBridge {
          float ftfDepth = Climate.unquantizeCoord(depth);
          if (ftfDepth > 0.0F) {
             // FTF's depth (1.0.0023+) is the share of the column below the surface, 1.5 x (surface - y) / (surface + world
-            // depth). column_depth: the same share of the Lithosphere column (down to Y -64) under this column's Still Life
-            // height, so cave biomes keep Still Life's order from the surface to bedrock in every column. Bridge 5.0-5.4 read
-            // it as 1/128 per block, which is far too little under high ground and never reached Still Life's deepest band.
-            double blocks = w.settings.columnDepth()
-               ? Math.min(ftfDepth / 1.5, 1.0) * Math.max(yL - LITHO_BOTTOM, 1.0)
-               : ftfDepth / FTF_DEPTH_PER_BLOCK;
+            // depth). Read as the same share of the Lithosphere column (down to Y -64) under this column's Still Life height,
+            // so cave biomes keep Still Life's order from the surface to bedrock in every column.
+            double blocks = Math.min(ftfDepth / 1.5, 1.0) * Math.max(yL - LITHO_BOTTOM, 1.0);
             double i = blocks / 16.0;
             int lo = (int)Math.floor(i);
             double lithoDepth = lo >= LITHO_DEPTH.length - 1
@@ -523,29 +505,15 @@ public final class StillLifeClimateBridge {
             depth = Climate.quantizeCoord((float)lithoDepth);
          }
 
-         // mountain_cooling: cooler climate up through the alpine band, so warm biomes give way to alpine ones below the snow
-         // instead of running up to it (the highland band keeps Still Life's own biome for the climate). The snowy peaks band keeps its own temperature (its snowy,
-         // bare and painted caps stay as they are), and no column is cooled across the polar line (polar caps stay too).
+         // mountain_cooling: a cooler climate for the whole alpine band, only under a snow cap and only into a cold alpine
+         // biome (AlpineCooling); not with latitude=ftf, whose temperature already falls with height (FTF's altitude cooling)
          double cooling = w.settings.mountainCooling();
-         double coolFrom = LEGACY_COOLING || w.lock != null && w.lock.format <= 15 ? COOL_FROM_5_6 : YL_ALPINE;
-         if (curve) {
-            // format 18: the whole alpine band at once, only under a snow cap and only into a cold alpine biome (AlpineCooling);
-            // not with latitude=ftf, whose temperature already falls with height (FTF's altitude cooling)
-            if (cooling > 0.0 && w.settings.stillLifeLatitude() && !submerged && yBand > YL_ALPINE && yBand <= YL_PEAKS
-               && (ftfDepth <= 0.0F ? 0.0 : ftfDepth / 1.5 * (y + levels.worldDepth)) < COOL_MAX_BELOW) {
-               float t = Climate.unquantizeCoord(temperature);
-               if (AlpineCooling.cools(t, humidity, Climate.unquantizeCoord(continentalness), (float)erosion, Climate.unquantizeCoord(weirdness) >= 0.0F, cooling)) {
-                  temperature = Climate.quantizeCoord((float)(t - cooling));
-               }
-            }
-         } else if (cooling > 0.0 && !submerged && yBand > coolFrom && yBand < YL_PEAKS
+         if (cooling > 0.0 && w.settings.stillLifeLatitude() && !submerged && yBand > YL_ALPINE && yBand <= YL_PEAKS
             && (ftfDepth <= 0.0F ? 0.0 : ftfDepth / 1.5 * (y + levels.worldDepth)) < COOL_MAX_BELOW) {
             float t = Climate.unquantizeCoord(temperature);
-            double cooled = t - cooling * (yBand - coolFrom) / (YL_PEAKS - coolFrom);
-            if (t >= POLAR_T) {
-               cooled = Math.max(cooled, POLAR_T + 0.005);
+            if (AlpineCooling.cools(t, humidity, Climate.unquantizeCoord(continentalness), (float)erosion, Climate.unquantizeCoord(weirdness) >= 0.0F, cooling)) {
+               temperature = Climate.quantizeCoord((float)(t - cooling));
             }
-            temperature = Climate.quantizeCoord((float)cooled);
          }
 
          return new TargetPoint(temperature, humidityQ, continentalness, Climate.quantizeCoord((float)erosion), depth, weirdness);
@@ -577,7 +545,7 @@ public final class StillLifeClimateBridge {
    }
 
    /**
-    * Format 19: how tall this world's mountains are against the preset the snow numbers were tuned on (the owner's tall
+    * How tall this world's mountains are against the preset the snow numbers were tuned on (the owner's tall
     * preset): the mean height above the sea of the 97th to 99.5th percentile of land (the calibrated height table), over
     * REF_MOUNTAINS. Within SCALE_DEAD_BAND of 1 it is exactly 1 (that preset measures 0.93 to 1.05 over four seeds), eased
     * to the measured value over the next SCALE_DEAD_BAND, the measured value beyond; clamped to 0.2..3.
@@ -604,16 +572,12 @@ public final class StillLifeClimateBridge {
    static final double REF_TUNDRA = 187.0;
 
    /**
-    * {snow line at the equator, at the warm edge of the tundra, vertical scale} of a world: format 18 and older as saved
-    * (scale 1); format 19 "auto" lines from the measured heights (sea + reference x scale), typed lines as typed, the scale
+    * {snow line at the equator, at the warm edge of the tundra, vertical scale} of a world: "auto" lines from the measured heights (sea + reference x scale), typed lines as typed, the scale
     * from the heights; saved with the world the first time, so it never shifts.
     */
    private static double[] snowLines(Settings settings, WorldLock.Lock lock, double[] heights) {
       double eq = settings.snowLineEquator();
       double tu = settings.snowLineTundra();
-      if (!settings.snowCurve() || lock != null && lock.format < 19) {
-         return new double[]{eq, tu, 1.0};
-      }
       double vs = lock != null && lock.snowScale > 0.0 ? lock.snowScale : autoScale(heights);
       double sea = heights[0];
       if (eq == Settings.AUTO) {
@@ -978,11 +942,11 @@ public final class StillLifeClimateBridge {
    /**
     * Still Life's biome set at a point: -0.5 = American, 0.5 = Afro-Eurasian (the sign of Still Life's erosion number).
     * <ul>
-    * <li>continents (format 17): each landmass rolls one set, FTF continent cells joined by continent bridges counting as
+    * <li>continents: each landmass rolls one set, FTF continent cells joined by continent bridges counting as
     * one (Landmasses), so no set border falls on land; giant landmasses are split as Landmasses describes.</li>
     * <li>cells: each FTF continent cell rolls one set. Where bridges join two cells the biomes used to switch along
-    * their (straight) border; with biome_set_blend the set is read at a point displaced by a smooth warp (up to about
-    * biome_set_blend blocks) plus a small per-cell jitter, so the switch becomes an irregular, dithered edge spread over a
+    * their (straight) border; the set is now read at a point displaced by a smooth warp (up to about
+    * SET_BLEND blocks) plus a small per-cell jitter, so the switch becomes an irregular, dithered edge spread over a
     * few hundred blocks, like FTF's other biome edges. Far from a border the warped point is on the same continent.</li>
     * <li>regions: irregular regions (a jittered grid of cells biome_set_region_size percent of an average continent's land
     * in area) each roll a set, read at the same warped point, so their borders fray the same way. Both sets on one
@@ -993,20 +957,14 @@ public final class StillLifeClimateBridge {
     */
    private static double biomeSetGroup(StillLifeClimateBridge.World w, GeneratorContext ctx, float own, int ownX, int ownZ, int bx, int bz) {
       Settings s = w.settings;
-      double blend = s.biomeSetBlend();
-      double wx = bx;
-      double wz = bz;
-      if (blend > 0.0) {
-         long h = (bx >> 2) * 0x9E3779B97F4A7C15L ^ (bz >> 2) * 0xC2B2AE3D27D4EB4FL ^ w.seed;
-         h ^= h >>> 29;
-         h *= 0xBF58476D1CE4E5B9L;
-         h ^= h >>> 32;
-         double jitter = Math.min(32.0, blend / 8.0);
-         double jx = ((h & 0xFFFF) / 65535.0 * 2.0 - 1.0) * jitter;
-         double jz = (((h >>> 16) & 0xFFFF) / 65535.0 * 2.0 - 1.0) * jitter;
-         wx = bx + blend * w.setWarpX.getValue(bx, 0.0, bz) + jx;
-         wz = bz + blend * w.setWarpZ.getValue(bx, 0.0, bz) + jz;
-      }
+      long h = (bx >> 2) * 0x9E3779B97F4A7C15L ^ (bz >> 2) * 0xC2B2AE3D27D4EB4FL ^ w.seed;
+      h ^= h >>> 29;
+      h *= 0xBF58476D1CE4E5B9L;
+      h ^= h >>> 32;
+      double jx = (h & 0xFFFF) / 65535.0 * 2.0 - 1.0;
+      double jz = ((h >>> 16) & 0xFFFF) / 65535.0 * 2.0 - 1.0;
+      double wx = bx + SET_BLEND * w.setWarpX.getValue(bx, 0.0, bz) + 32.0 * jx;
+      double wz = bz + SET_BLEND * w.setWarpZ.getValue(bx, 0.0, bz) + 32.0 * jz;
 
       switch (s.biomeSets()) {
          case Settings.SETS_REGIONS: {
@@ -1033,7 +991,7 @@ public final class StillLifeClimateBridge {
             if (m != null) {
                // a landmass that is not giant has no set border on land: its own set, no blend. A giant one is split into
                // block parts; across their borders (bridges on block lines) the part is read at the warped point.
-               if (m.giant() && blend > 0.0) {
+               if (m.giant()) {
                   Cell scratch = SET_SCRATCH.get().reset();
                   ctx.heightmap.continent().apply(scratch, (float)wx, (float)wz);
                   Landmasses.Mass there = scratch.continentId != 0.0F ? lands.ofCentroid(scratch.continentX, scratch.continentZ) : null;
@@ -1046,22 +1004,18 @@ public final class StillLifeClimateBridge {
                return roll < s.americanShare() ? -0.5 : 0.5;
             }
             // not UPLIFT, no bridges, or FTF changed: one set per cell
-            return cellSet(w, ctx, own, blend, wx, wz);
+            return cellSet(w, ctx, wx, wz);
          }
          default:
-            return cellSet(w, ctx, own, blend, wx, wz);
+            return cellSet(w, ctx, wx, wz);
       }
    }
 
-   /** biome_sets=cells: one set per FTF continent cell (the cell at the warped point with biome_set_blend). */
-   private static double cellSet(StillLifeClimateBridge.World w, GeneratorContext ctx, float own, double blend, double wx, double wz) {
-      float id = own;
-      if (blend > 0.0) {
-         Cell scratch = SET_SCRATCH.get().reset();
-         ctx.heightmap.continent().apply(scratch, (float)wx, (float)wz);
-         id = scratch.continentId;
-      }
-      return continentRoll(id) < w.settings.americanShare() ? -0.5 : 0.5;
+   /** biome_sets=cells: one set per FTF continent cell, read at the warped point. */
+   private static double cellSet(StillLifeClimateBridge.World w, GeneratorContext ctx, double wx, double wz) {
+      Cell scratch = SET_SCRATCH.get().reset();
+      ctx.heightmap.continent().apply(scratch, (float)wx, (float)wz);
+      return continentRoll(scratch.continentId) < w.settings.americanShare() ? -0.5 : 0.5;
    }
 
    /** The world's bridged landmasses, or null when sets go per cell (see Landmasses.of). */
@@ -1236,21 +1190,6 @@ public final class StillLifeClimateBridge {
     * away) count as higher, so snow and alpine biomes reach further down them, while ridges and spurs count as lower; plus a
     * small per-cell jitter, so the edge is dithered like FTF's other biome edges.
     */
-   /**
-    * How far the high-mountain bands start below (+) or above (-) their base height here: peak_line_variation's wander,
-    * plus snow_line_climate (latitude=still_life only): the line rises towards the warm equator and drops towards the
-    * cold end, by up to that many blocks either way.
-    */
-   static double peakShift(StillLifeClimateBridge.World w, GeneratorContext ctx, int qx, int qz) {
-      double climate = 0.0;
-      double c = w.settings.snowLineClimate();
-      if (c > 0.0 && w.settings.stillLifeLatitude()) {
-         double lat = clamp(1.0 - 2.0 * Math.abs(QuartPos.toBlock(qz) + w.equatorZ) / w.settings.poleDistance(), -1.0, 1.0);
-         climate = -c * lat;
-      }
-      return climate + peakNoiseShift(w, ctx, qx, qz);
-   }
-
    static double peakNoiseShift(StillLifeClimateBridge.World w, GeneratorContext ctx, int qx, int qz) {
       double v = w.settings.peakLineVariation() * w.vs;
       if (v <= 0.0) {
@@ -1298,30 +1237,25 @@ public final class StillLifeClimateBridge {
    }
 
    /**
-    * snow_cap_fade: share of the ground (0..1) that keeps its snow at block (x, y, z) of a snowy peaks cap, or 1 where the
-    * fade does not apply (more than snow_cap_fade blocks above the cap's local edge, or a polar cap, which starts lower).
+    * With mountain_snow off: share of the ground (0..1) that keeps its snow at block (x, y, z) of a snowy peaks cap, or 1 where the
+    * fade does not apply (more than CAP_FADE blocks above the cap's local edge, or a polar cap, which starts lower).
     */
    static double capSnowShare(int x, int y, int z, float slope) {
       StillLifeClimateBridge.World w = active;
       if (w == null) {
          return 1.0;
       }
-      Settings s = w.settings;
-      double fade = s.snowCapFade();
-      if (fade <= 0.0) {
-         return 1.0;
-      }
       int qx = QuartPos.fromBlock(x);
       int qz = QuartPos.fromBlock(z);
       double d = capLineDistance(x, y, z);
-      if (d >= fade) {
+      if (d >= CAP_FADE) {
          return 1.0;
       }
       // polar caps (Still Life temperature below -0.56) start at the alpine band, well below this edge
       if (quartClimate(w, qx, qz)[1] < -0.56F) {
          return 1.0;
       }
-      double t = clamp(d / fade, 0.0, 1.0);
+      double t = clamp(d / CAP_FADE, 0.0, 1.0);
       double share = 0.1 + 0.9 * t * t * (3.0 - 2.0 * t);
       // snow lies on gentle ground first: steep spots go bare first
       share -= 0.3 * (1.0 - t) * (clamp(slope, 0.0, 1.0) - 0.4);
@@ -1351,11 +1285,8 @@ public final class StillLifeClimateBridge {
       if (w.settings.stillLifeLatitude()) {
          return (float)(0.2 * w.temperature.getValue(x * 1.1, 0.0, z * 1.1) + 1.0 - 2.0 * Math.abs(z + w.equatorZ) / w.settings.poleDistance());
       }
-      if (w.settings.snowCurve()) {
-         // latitude=ftf with the curve (format 19): at sea level, as the curve reads it
-         return (float)quartTemperature(w, QuartPos.fromBlock(x), QuartPos.fromBlock(z));
-      }
-      return quartClimate(w, QuartPos.fromBlock(x), QuartPos.fromBlock(z))[1];
+      // latitude=ftf: at sea level, as the snow-line curve reads it
+      return (float)quartTemperature(w, QuartPos.fromBlock(x), QuartPos.fromBlock(z));
    }
 
    /**
@@ -1389,7 +1320,7 @@ public final class StillLifeClimateBridge {
 
    /**
     * The humidity the snow model reads: {@link #humidity} without FreeTerraForged's rain shadow in worlds with
-    * coastal_moisture_reach (format 20), the same value in every other world.
+    * coastal_moisture_reach (the same value without it).
     */
    static float snowHumidity(int x, int y, int z) {
       return humidityOf(x, z, 2);
@@ -1485,8 +1416,8 @@ public final class StillLifeClimateBridge {
    }
 
    /**
-    * Blocks above (+) or below (-) the mountain line at this column, or NaN before the world is known: where the snowy peaks
-    * begin (formats up to 17), or (format 18) the snow line of the curve, but never below the lowest line of the mountain
+    * Blocks above (+) or below (-) the mountain line at this column, or NaN before the world is known: the snow line
+    * of the curve, but never below the lowest line of the mountain
     * biomes (the floor), so the treeline, the alpine ground and every other feature measured from it stay off cold lowland.
     * The snow itself follows {@link #snowLineDistance}.
     */
@@ -1495,8 +1426,8 @@ public final class StillLifeClimateBridge {
    }
 
    /**
-    * Blocks above (+) or below (-) the snow line at this column (format 18: the snow-line curve with its wander, which may lie
-    * below the floor of the mountain biomes in cold country; older worlds: the same as {@link #capLineDistance}).
+    * Blocks above (+) or below (-) the snow line at this column: the snow-line curve with its wander, which may lie
+    * below the floor of the mountain biomes in cold country.
     */
    static double snowLineDistance(int x, int y, int z) {
       return lineDistance(x, y, z, true);
@@ -1520,23 +1451,23 @@ public final class StillLifeClimateBridge {
       double s01 = lineHeight(w, qx, qz + 1, snow);
       double s11 = lineHeight(w, qx + 1, qz + 1, snow);
       double line = (s00 * (1 - tx) + s10 * tx) * (1 - tz) + (s01 * (1 - tx) + s11 * tx) * tz;
-      // format 19: in the reference preset's blocks (divided by the world's vertical scale; 1 on that preset), so every
+      // in the reference preset's blocks (divided by the world's vertical scale; 1 on that preset), so every
       // distance measured from the line (the snow zone, treeline windows, frost, alpine ground) scales with the mountains
       double d = (y - line) / w.vs;
-      if (!snow && w.settings.snowCurve()) {
+      if (!snow) {
          // gentle lowland (standing little above its valley floor) below the zone counts as far below the line, so the
          // treeline, the alpine ground and every feature measured from this line stay off valley floors and plains however
-         // low the line comes (format 18; the snow has the same rule in SnowModel.coverageCurve)
+         // low the line comes (the snow has the same rule in SnowModel.coverageCurve)
          double standing = (terrainHeight(w.ctx, x, z) - ValleyFloor.at(w.ctx, x, z)) / w.vs;
          d -= GENTLE_DROP * (1.0 - smoothstep(25.0, 70.0, standing)) * (1.0 - smoothstep(-60.0, 20.0, d));
       }
       return d;
    }
 
-   /** Blocks gentle lowland counts as lower for capLineDistance (format 18). */
+   /** Blocks gentle lowland counts as lower for capLineDistance. */
    private static final double GENTLE_DROP = 80.0;
    /**
-    * Blocks the vegetation line lies above the climate-shifted snow line (format 18), so the treeline windows of the
+    * Blocks the vegetation line lies above the climate-shifted snow line, so the treeline windows of the
     * content (conifers -110..-50, broadleaf -145..-80) end 40 and 70 blocks below where the snow zone begins.
     */
    static final double VEGETATION_OFFSET = 10.0;
@@ -1548,9 +1479,6 @@ public final class StillLifeClimateBridge {
 
    /** The mountain line (snow: the snow line) at a 4x4 column, in blocks, wander included. */
    private static double lineHeight(StillLifeClimateBridge.World w, int qx, int qz, boolean snow) {
-      if (!w.settings.snowCurve()) {
-         return w.peaksHeight - peakShift(w, w.ctx, qx, qz);
-      }
       double t = quartTemperature(w, qx, qz);
       double line = snowLine(w, t);
       if (!snow) {
@@ -1558,18 +1486,6 @@ public final class StillLifeClimateBridge {
          line += (SnowModel.lineShift((float)quartSnowiness(w, qx, qz)) + VEGETATION_OFFSET) * w.vs;
       }
       return line - peakNoiseShift(w, w.ctx, qx, qz);
-   }
-
-   /** Height (blocks) of the running world below which land is lowland (Still Life height 140), or -infinity before it is known. */
-   static double lowlandTop() {
-      StillLifeClimateBridge.World w = active;
-      return w == null ? Double.NEGATIVE_INFINITY : w.lowY;
-   }
-
-   /** True when the running world places its bands and snow from the snow-line curve (format 18). */
-   static boolean snowCurve() {
-      StillLifeClimateBridge.World w = active;
-      return w != null && w.settings.snowCurve();
    }
 
    /**
@@ -1582,15 +1498,15 @@ public final class StillLifeClimateBridge {
    }
 
    /**
-    * The running world's vertical scale of the snow zone and bands (format 19: how tall its mountains are against the
-    * reference preset; 1 there and in older worlds, and before the world is known).
+    * The running world's vertical scale of the snow zone and bands: how tall its mountains are against the
+    * reference preset (1 there, and before the world is known).
     */
    static double verticalScale() {
       StillLifeClimateBridge.World w = active;
       return w == null ? 1.0 : w.vs;
    }
 
-   /** climateSnow at a 4x4 column (format 18's vegetation line), memoised per thread with the temperature. */
+   /** climateSnow at a 4x4 column (for the vegetation line), memoised per thread with the temperature. */
    private static double quartSnowiness(StillLifeClimateBridge.World w, int qx, int qz) {
       TempCache c = TEMP_CACHE.get();
       int slot = (qx * 31 + qz) & (TempCache.SIZE - 1);
@@ -1665,7 +1581,7 @@ public final class StillLifeClimateBridge {
    static final double ROCK_BELT = 45.0;
 
    /**
-    * The snow line of the curve (format 18) for Still Life's temperature t, in blocks: snow_line_tundra at the warm edge of the
+    * The snow line of the curve for Still Life's temperature t, in blocks: snow_line_tundra at the warm edge of the
     * tundra, rising linearly to snow_line_equator at temperature 1; across the tundra falling linearly to the sea at its cold
     * edge (-0.8, where Still Life's own arctic begins), and the sea below that.
     */
@@ -1686,13 +1602,13 @@ public final class StillLifeClimateBridge {
     * about 0.23 up; the belt fades in from 0.17 to 0.30), so hot mountains show bare rock below their snow.
     */
    static double bandLine(StillLifeClimateBridge.World w, double t, float snowiness) {
-      // the snowy peaks begin where the snow zone's cover reaches 70% (format 18, SnowModel.coverHeight): above the snow
+      // the snowy peaks begin where the snow zone's cover reaches 70% (SnowModel.coverHeight): above the snow
       // line, the more so where dry; below it the alpine band carries the patchy zone, to the top of lower mountains
       double above = SnowModel.coverHeight(0.7, snowiness);
       if (Double.isNaN(above)) {
          above = SnowModel.ZONE_TOP + SnowModel.lineShift(snowiness);
       }
-      // (format 19: distances of the snow zone scale with the world's mountains, w.vs; 1 on the reference preset)
+      // (distances of the snow zone scale with the world's mountains, w.vs; 1 on the reference preset)
       double line = Math.max(snowLine(w, t) + above * w.vs, w.floorLine);
       return Math.max(line - ROCK_BELT * w.vs * clamp((t - 0.17) / 0.13, 0.0, 1.0), w.floorLine);
    }
@@ -1817,8 +1733,6 @@ public final class StillLifeClimateBridge {
       NormalNoise peakBig,
       NormalNoise peakMid,
       NormalNoise capDither,
-      double peaksHeight,
-      double alpineHeight,
       double lowY,
       double highY,
       double alpThick,

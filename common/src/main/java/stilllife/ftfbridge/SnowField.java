@@ -54,46 +54,40 @@ final class SnowField {
       final float[] relief = new float[256];
       /** FTF's terrain height of the column (blocks). */
       final float[] height = new float[256];
-      /** How far the column stands above its valley floor (blocks; format 18 only, ValleyFloor). */
+      /** How far the column stands above its valley floor (blocks, ValleyFloor). */
       final float[] standing = new float[256];
-      /** True when the snow line comes from the snow-line curve (format 18: SnowModel.coverageCurve). */
-      boolean curve;
-      /** Slope over 8 blocks (format 18: tells gentle lowland from mountain ground, with standing). */
+      /** Slope over 8 blocks (tells gentle lowland from mountain ground, with standing). */
       final float[] slope8 = new float[256];
 
-      /** Distance from the snow line at height y (blocks; format 19: the reference preset's blocks). */
+      /** Distance from the snow line at height y (the reference preset's blocks). */
       double dist(int i, int y) {
-         // (written so a scale of 1 gives exactly the float sums of format 18)
+         // (written so a scale of 1 changes no float sum)
          return this.inv == 1.0 ? line[i] + y : line[i] + y * this.inv;
       }
 
-      /** Height above the sea at y (blocks; format 19: the reference preset's blocks). */
+      /** Height above the sea at y (the reference preset's blocks). */
       double aboveSea(int y) {
          return this.inv == 1.0 ? y - sea : (y - sea) * this.inv;
       }
 
       double coverage(int i, int y) {
-         return this.curve
-            ? SnowModel.coverageCurve(dist(i, y) + SnowModel.aspectShift(sun[i], wind[i]), snow[i], temp[i], aboveSea(y), standing[i], slope8[i])
-            : SnowModel.coverage(dist(i, y), snow[i], temp[i], aboveSea(y));
+         return SnowModel.coverageCurve(dist(i, y) + SnowModel.aspectShift(sun[i], wind[i]), snow[i], temp[i], aboveSea(y), standing[i], slope8[i]);
       }
 
-      /** SnowModel.patch here (format 18: the polar patches of gentle ground). */
+      /** SnowModel.patch here (the polar patches of gentle ground). */
       final float[] patch = new float[256];
 
       /**
-       * At least 0 where the column (index z * 16 + x, top at y) holds snow. With the snow-line curve (format 18) the light
+       * At least 0 where the column (index z * 16 + x, top at y) holds snow. The light
        * patches of gentle ground near the arctic come from the patch noise (big, coherent patches like Still Life's own
        * arctic snow), the rest from the shelter.
        */
       double score(int i, int y) {
          double s = SnowModel.score(keep[i], coverage(i, y));
-         if (this.curve) {
-            double p = SnowModel.curvePatches(dist(i, y), snow[i], temp[i], aboveSea(y), standing[i], slope8[i]);
-            if (p > 0.0) {
-               // the patch noise is not uniform (most of it near 0.5): 0.6 x the share keeps the snowy part near the share
-               s = Math.max(s, patch[i] - (1.0 - 0.6 * p));
-            }
+         double p = SnowModel.curvePatches(dist(i, y), snow[i], temp[i], aboveSea(y), standing[i], slope8[i]);
+         if (p > 0.0) {
+            // the patch noise is not uniform (most of it near 0.5): 0.6 x the share keeps the snowy part near the share
+            s = Math.max(s, patch[i] - (1.0 - 0.6 * p));
          }
          return s;
       }
@@ -102,8 +96,8 @@ final class SnowField {
       float depth(int i, int y) {
          double score = score(i, y);
          float d = SnowModel.depth(score, snow[i], hollow[i], debris[i], -wind[i]);
-         if (this.curve && score >= 0.0) {
-            // format 18: where the zone is nearly full (high ground) the snow is deep right to its edges, so the stepped
+         if (score >= 0.0) {
+            // where the zone is nearly full (high ground) the snow is deep right to its edges, so the stepped
             // slopes and open ground of a high massif are snowfields, not thin snow the step rule bares
             double full = SnowModel.smoothstep(SnowModel.DEEP_FROM, SnowModel.DEEP_TO, coverage(i, y));
             if (full > 0.0) {
@@ -211,7 +205,6 @@ final class SnowField {
          }
       }
       k.sea = ctx.heightmap.levels().water * scale;
-      k.curve = StillLifeClimateBridge.snowCurve();
       k.inv = 1.0 / StillLifeClimateBridge.verticalScale();
       // Still Life's temperature at the 4x4 columns around the chunk (6 x 6 of them, for the blend)
       float[] tq = c.temps;
@@ -240,7 +233,7 @@ final class SnowField {
             float tx = (float)(fx - qx);
             int a = (qz - qz0) * 6 + qx - qx0;
             k.temp[i] = (tq[a] * (1 - tx) + tq[a + 1] * tx) * (1 - tz) + (tq[a + 6] * (1 - tx) + tq[a + 7] * tx) * tz;
-            k.keep[i] = SnowModel.keep(h, lx + SnowModel.R, lz + SnowModel.R, x, z, seed, snow, latSigned, c.aux, k.curve);
+            k.keep[i] = SnowModel.keep(h, lx + SnowModel.R, lz + SnowModel.R, x, z, seed, snow, latSigned, c.aux);
             k.hollow[i] = c.aux[SnowModel.AUX_HOLLOW];
             k.debris[i] = c.aux[SnowModel.AUX_DEBRIS];
             k.sun[i] = c.aux[SnowModel.AUX_SUN];
@@ -248,14 +241,12 @@ final class SnowField {
             k.shelter[i] = c.aux[SnowModel.AUX_SHELTER];
             k.relief[i] = c.aux[SnowModel.AUX_RELIEF];
             k.height[i] = h0;
-            k.standing[i] = k.curve ? (float)((h0 - ValleyFloor.at(ctx, x, z)) * k.inv) : 0.0F;
-            k.patch[i] = k.curve ? SnowModel.patch(seed, x, z) : 0.0F;
-            if (k.curve) {
-               int c0 = (lz + SnowModel.R) * w + lx + SnowModel.R;
-               float sx = (h[c0 + 4] - h[c0 - 4]) / 8.0F;
-               float sz = (h[c0 + 4 * w] - h[c0 - 4 * w]) / 8.0F;
-               k.slope8[i] = (float)Math.sqrt(sx * sx + sz * sz);
-            }
+            k.standing[i] = (float)((h0 - ValleyFloor.at(ctx, x, z)) * k.inv);
+            k.patch[i] = SnowModel.patch(seed, x, z);
+            int c0 = (lz + SnowModel.R) * w + lx + SnowModel.R;
+            float sx = (h[c0 + 4] - h[c0 - 4]) / 8.0F;
+            float sz = (h[c0 + 4 * w] - h[c0 - 4 * w]) / 8.0F;
+            k.slope8[i] = (float)Math.sqrt(sx * sx + sz * sz);
          }
       }
       return true;

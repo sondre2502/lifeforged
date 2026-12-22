@@ -1,6 +1,5 @@
 package stilllife.ftfbridge;
 
-import etcodehome.freeterraforged.world.worldgen.feature.ScreeFeature;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.QuartPos;
@@ -14,15 +13,11 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 /**
  * Still Life puts snow blocks on its snowy peaks with surface rules. FreeTerraForged's erosion decorator only erodes
  * snow, powder snow and gravel (its 'erodible' tag), turning that snow into stone above its rock line, into tuff on
- * slopes and into moss/coarse dirt in its dirt band. With snow_caps the snow stays, except on cliffs. With snow_cap_fade the
+ * slopes and into moss/coarse dirt in its dirt band. The snow stays instead, except on cliffs. With mountain_snow off the
  * lowest blocks of a snowy peaks cap keep their snow only in patches, so the cap fades in instead of starting at a solid edge.
  */
 final class SnowCaps {
    private SnowCaps() {
-   }
-
-   static boolean active(Settings s) {
-      return BridgeConfig.enabled() && s.snowCaps();
    }
 
    static boolean isSnow(BlockState state) {
@@ -33,7 +28,7 @@ final class SnowCaps {
    private static final ThreadLocal<BareMask> BARE = ThreadLocal.withInitial(BareMask::new);
 
    /**
-    * snow_cap_fade, in FTF's erosion pass (every column, before FTF's snow pass): true when this column of the lowest blocks
+    * With mountain_snow off, in FTF's erosion pass (every column, before FTF's snow pass): true when this column of the lowest blocks
     * of a snowy peaks cap should have no snow (patches thinning downwards; ridges and steep spots first, hollows last). The column
     * is remembered, so FTF's snow pass later clears any snow layer on it (the game lays one on every cold surface).
     */
@@ -115,10 +110,5 @@ final class SnowCaps {
          int i = (z & 15) << 4 | (x & 15);
          return (bits[i >> 6] & 1L << (i & 63)) != 0L;
       }
-   }
-
-   /** Slope from which snow is eroded: the bridge's own value, or FTF's rock steepness from the preset. */
-   static float cliffSteepness(Settings s, ScreeFeature.Config config) {
-      return s.snowCliffSteepness() > 0.0 ? (float)s.snowCliffSteepness() : config.rockSteepness();
    }
 }

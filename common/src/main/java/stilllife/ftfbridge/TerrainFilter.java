@@ -16,7 +16,7 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
  * Placement filter {@code stilllife_ftf_bridge:terrain}: lets a feature through only where FreeTerraForged's terrain at that
  * column matches. Every field is optional; in a world that is not a FreeTerraForged world everything passes. The same
  * fields (all but {@code faces} and {@code forest_edge}) work as a surface rule condition ({@link TerrainCondition}).
- * docs/bridge.md, "Terrain data for datapacks", has the table with units and typical values, and worked examples.
+ * docs/datapacks.md has the table with units and typical values, and worked examples.
  *
  * <pre>
  * { "type": "stilllife_ftf_bridge:terrain",
@@ -48,8 +48,6 @@ import net.minecraft.world.level.levelgen.placement.PlacementModifierType;
  *                                             // mountain_snow, natural_snow_layers, forest_variety)
  *   "forest_edge": 12,                        // only within this many blocks of where forest meets open land
  *   "clearings": 0.1,                         // (forest_variety) skipped in natural clearings, this share of the land
- *   "regional_mix": 0.4, "mix_salt": 17,      // (forest_variety) skipped up to this share of the time, by a slow
- *                                             // regional variation of its own (mix_salt), so tree mixes vary
  *
  *   // ---- exposure (from FTF's terrain model; needs the climate bridge to know the world, else ignored)
  *   "min_insolation": 0.0, "max_insolation": 1.0, // sun on the slope: 0.5 flat ground, 0 full shade, 1 = twice flat's light

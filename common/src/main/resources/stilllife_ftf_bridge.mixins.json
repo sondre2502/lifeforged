@@ -13,9 +13,6 @@
     "FastStrataSequenceRuleMixin",
     "ChunkStatusTasksMixin"
   ],
-  "client": [
-    "ClimateSettingsPageMixin"
-  ],
   "injectors": {
     "defaultRequire": 1
   }

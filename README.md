@@ -21,7 +21,7 @@ places every biome where it belongs and makes the ground, rock, snow and plants 
 ## What you get
 
 - **Biomes and climate**: every Still Life biome where it belongs, a climate with one warm equator, one biome set per
-  landmass; optionally VanillaBackport's Pale Garden, Dappled Forest and Sulfur Caves (off by default).
+  landmass.
 - **Mountains and snow**: a snow line that follows the climate, Still Life's mountain biomes under it, and snow where
   weather would put it.
 - **Ground and rock**: scree below cliffs, each mountain region with its own rock, tilted and folded rock layers through
@@ -67,7 +67,8 @@ Naturalized, Create and other mods: [guide, section 6](docs/guide.md#6-compatibi
 ## Documents
 
 - [`docs/guide.md`](docs/guide.md): the guide for players and server owners.
-- [`docs/bridge.md`](docs/bridge.md): what every feature changes, why, and how it was checked.
+- [`docs/bridge.md`](docs/bridge.md): how every feature works.
+- [`docs/datapacks.md`](docs/datapacks.md): terrain data for datapacks.
 - [`docs/still-life-ftf-edition.md`](docs/still-life-ftf-edition.md): what the Still Life patch changes.
 - [`docs/ftf-terrain-notes.md`](docs/ftf-terrain-notes.md): what testing showed about FreeTerraForged's terrain.
 - [`CHANGELOG.md`](CHANGELOG.md): every version.

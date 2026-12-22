@@ -152,11 +152,6 @@ final class Strata {
       };
    }
 
-   /** LIMESTONE as Create's limestone when Create is installed (the same swap DeepRock.stack makes for its units). */
-   static Suite withCreate(Suite s, boolean create) {
-      return create && s == Suite.LIMESTONE ? Suite.LIMESTONE_C : s;
-   }
-
    /**
     * How bedded a province is with rock_strata=bedded: sedimentary suites 0.65-1 (clear but soft beds), weakly bedded
     * suites 0 for half of their provinces and 0.25-0.5 for the rest, massive suites 0.
@@ -185,198 +180,27 @@ final class Strata {
       int x;
       int z;
       boolean set;
-      Suite suite;
-      float bedded;
-      /** Bed thickness scale of the province (blocks). */
-      float bedScale;
-      boolean seams;
-      /** Tilt, folds and fault offsets of the beds at this column (blocks). */
-      double offset;
       float joint;
       int colHash;
+      /** The column's unit stacks, tilt and caches (filled by DeepRock.setup). */
+      final DeepRock.Col deep = new DeepRock.Col();
 
-      int key;
-      /** rock_strata=deep: the column's unit stacks, tilt and caches (null in every other mode). */
-      DeepRock.Col deep;
-      /** The thread's DeepRock.Col, reused from column to column. */
-      DeepRock.Col deepCache;
-
-      boolean is(long seed, int x, int z, int key) {
-         return this.set && this.seed == seed && this.x == x && this.z == z && this.key == key;
+      boolean is(long seed, int x, int z) {
+         return this.set && this.seed == seed && this.x == x && this.z == z;
       }
 
-      /**
-       * @param bedding   bedding lenses and seams ("bedded"); false = one mottled rock per province ("regional")
-       * @param dryKaolin a dry climate with Nature's Spirit installed: the province may be kaolin clay rock
-       * @param create    Create installed (and allowed by the world): limestone provinces are Create's limestone
-       */
-      void set(long seed, int x, int z, Provinces.Province p, boolean bedding, boolean dryKaolin, boolean create) {
+      void set(long seed, int x, int z) {
          this.seed = seed;
          this.x = x;
          this.z = z;
-         this.key = (bedding ? 1 : 0) | (dryKaolin ? 2 : 0);
-         this.suite = withCreate(suite(p, seed, dryKaolin), create);
-         this.bedded = bedding ? bedded(p, this.suite, seed) : 0.0F;
-         this.bedScale = 5.0F + 5.0F * CoverNoise.hash(seed, p.id(), 2, 735);
-         this.seams = bedding && this.bedded > 0.0F && CoverNoise.hash(seed, p.id(), 3, 737) < 0.6F;
-         this.offset = offset(seed, x, z);
          // gradient noise in plan view, so joint streaks are not square prisms lined up with the axes
          this.joint = CoverNoise.noise3(seed, x / 2.6F, 0.37F, z / 2.6F, 711);
          this.colHash = (int)(CoverNoise.hash(seed, x, z, 713) * 0x7FFFFF);
-         this.suites = null;
-         this.upTo = null;
-         this.seamShare = 1.0F;
-         this.deep = null;
          this.set = true;
       }
-
-      /** The share of the column's provinces that have seams (fades seams out across a border). */
-      float seamShare = 1.0F;
-
-      /** Near a province border: the suites sharing the column, and their cumulative shares (null: one suite). */
-      Suite[] suites;
-      float[] upTo;
-
-      /**
-       * A column that may lie in the transition between provinces: their rocks interfinger over it.
-       *
-       * @param blend  the provinces sharing the column (Provinces.blend with Provinces.BLEND)
-       * @param kaolin per province of the blend: a dry region with Nature's Spirit installed (may be clay rock)
-       * @param create Create installed (and allowed by the world): limestone provinces are Create's limestone
-       */
-      void set(long seed, int x, int z, Provinces.Blend blend, boolean bedding, boolean[] kaolin, boolean create, int key) {
-         Provinces.Province[] ps = blend.provinces();
-         // the main province (largest share) sets the column's own character
-         int main = 0;
-         for (int i = 1; i < ps.length; i++) {
-            float wi = blend.upTo()[i] - blend.upTo()[i - 1];
-            float wm = main == 0 ? blend.upTo()[0] : blend.upTo()[main] - blend.upTo()[main - 1];
-            if (wi > wm) {
-               main = i;
-            }
-         }
-         this.set(seed, x, z, ps[main], bedding, kaolin[main], create);
-         this.key = key;
-         if (ps.length > 1) {
-            // everything blended by share, so nothing jumps where the main province changes
-            Suite[] ss = new Suite[ps.length];
-            boolean mixed = false;
-            float bed = 0.0F;
-            float scale = 0.0F;
-            float seamShare = 0.0F;
-            float prev = 0.0F;
-            for (int i = 0; i < ps.length; i++) {
-               float w = blend.upTo()[i] - prev;
-               prev = blend.upTo()[i];
-               ss[i] = withCreate(suite(ps[i], seed, kaolin[i]), create);
-               mixed |= ss[i] != this.suite;
-               float bi = bedded(ps[i], ss[i], seed);
-               bed += bi * w;
-               scale += (5.0F + 5.0F * CoverNoise.hash(seed, ps[i].id(), 2, 735)) * w;
-               seamShare += bi > 0.0F && CoverNoise.hash(seed, ps[i].id(), 3, 737) < 0.6F ? w : 0.0F;
-            }
-            if (mixed) {
-               this.suites = ss;
-               this.upTo = blend.upTo();
-            }
-            this.bedScale = scale;
-            if (bedding) {
-               this.bedded = bed;
-               // seams of the provinces that have them, fading across the border with their share
-               this.seams = seamShare > 0.0F;
-               this.seamShare = seamShare;
-            }
-         }
-      }
    }
 
-   /**
-    * The height the beds are shifted by at a column: a broad tilt (its slope is the dip: mostly gentle, steeper in
-    * places, varying regionally) and gentle folds. Gradient noise only, so nothing lines up with a lattice; no faults.
-    */
-   static double offset(long seed, int x, int z) {
-      float amp = CoverNoise.noise3(seed, x / 1400.0F, 0.31F, z / 1400.0F, 725);
-      amp = 20.0F + 160.0F * amp * amp;
-      float broad = (CoverNoise.noise3(seed, x / 480.0F, 0.53F, z / 480.0F, 721) - 0.5F) * 2.0F;
-      float fold = (CoverNoise.noise3(seed, x / 130.0F, 0.71F, z / 130.0F, 723) - 0.5F) * 2.0F;
-      return amp * broad + 9.0F * fold;
-   }
-
-   /**
-    * The rock at height y of a prepared column.
-    *
-    * @param wet   0..1, wet joints weather to cobble and mossy cobble
-    * @param joint how much jointing shows (1 on steep faces, 0 on gentle ground)
-    */
-   static int rock(Column c, int y, float wet, float joint) {
-      if (c.deep != null) {
-         return DeepRock.rock(c, y, wet, joint);
-      }
-      long seed = c.seed;
-      int x = c.x;
-      int z = c.z;
-      // the bed plane: tilted and folded (offset), undulating a few blocks (smooth 3D noise)
-      double yp = y + c.offset + (CoverNoise.noise3(seed, x / 40.0F, y / 25.0F, z / 40.0F, 815) - 0.5F) * 6.0F;
-      float ypf = (float)yp;
-      // along the bed plane the position wanders (domain warp), so beds curve, swell and pinch out instead of running
-      // as straight sheets
-      float wx = x + (CoverNoise.noise3(seed, x / 110.0F, ypf / 40.0F, z / 110.0F, 851) - 0.5F) * 90.0F;
-      float wz = z + (CoverNoise.noise3(seed, x / 110.0F, ypf / 40.0F, z / 110.0F, 853) - 0.5F) * 90.0F;
-      Suite s = c.suite;
-      if (c.suites != null) {
-         // across a province border: the other province's rock comes in as beds and lenses along the bed plane
-         // (long and thin), thickening towards the border and thinning out away from it
-         // thick, uneven tongues (their vertical scale swells and thins), not a fine alternation
-         float tv = 9.0F + 10.0F * CoverNoise.noise3(seed, x / 300.0F, ypf / 80.0F, z / 300.0F, 835);
-         float f = CoverNoise.noise3(seed, wx / 200.0F, ypf / tv, wz / 200.0F, 831) * 0.8F
-            + CoverNoise.noise3(seed, wx / 70.0F, ypf / 5.0F, wz / 70.0F, 833) * 0.2F;
-         f = CoverNoise.clamp01(0.5F + (f - 0.5F) * 2.4F);
-         s = c.suites[c.suites.length - 1];
-         for (int i = 0; i < c.suites.length - 1; i++) {
-            if (f < c.upTo[i]) {
-               s = c.suites[i];
-               break;
-            }
-         }
-      }
-      int rock = s.main;
-      if (c.bedded > 0.0F) {
-         // beds: a field long along the bed plane (~170 blocks) and thin across it; its vertical scale swells and thins
-         // over the face, so beds are uneven in thickness; where the field dips below the threshold a bed pinches out
-         float t = c.bedScale * (0.55F + 0.9F * CoverNoise.noise3(seed, x / 260.0F, ypf / 50.0F, z / 260.0F, 855));
-         float b = CoverNoise.noise3(seed, wx / 170.0F, ypf / t, wz / 170.0F, 857);
-         if (b > 0.7F + 0.1F * (1.0F - c.bedded)) {
-            rock = s.companion;
-         }
-         // marker beds: thin (1-2 blocks), uncommon, and only in long lenses
-         if (c.seams && CoverNoise.noise3(seed, wx / 230.0F, ypf / 1.3F, wz / 230.0F, 859) > 0.84F
-            && CoverNoise.noise3(seed, x / 80.0F, ypf / 15.0F, z / 80.0F, 861) > 1.0F - 0.4F * c.seamShare) {
-            rock = s.seam;
-         }
-      }
-      // granitic rock (rock_strata=bedded): rare thin steep dykes instead of beds
-      if (s == Suite.GRANITIC && (c.key & 1) != 0
-         && Math.abs(CoverNoise.noise3(seed, x / 45.0F, y / 90.0F, z / 45.0F, 863) - 0.5F) < 0.015F
-         && CoverNoise.noise3(seed, x / 150.0F, y / 80.0F, z / 150.0F, 865) > 0.62F) {
-         rock = s.seam;
-      }
-      // fine grain within the rock: its close variant at a grain of 1-3 blocks
-      if (CoverNoise.noise3(seed, x / 1.7F, y / 1.7F, z / 1.7F, 825) > 0.72F) {
-         rock = rock == s.main ? s.second : rock == s.companion ? s.main : rock;
-      }
-      // subtle vertical joints: the close variant, or cobble and mossy cobble where it is wet
-      if (joint > 0.0F) {
-         float along = value1(seed, c.colHash, y / 11.0F);
-         float j = c.joint * 0.65F + along * 0.35F;
-         if (j > 1.0F - joint * 0.2F) {
-            boolean weather = wet > 0.0F && value1(seed, c.colHash ^ 0x5BD1E995, y / 5.0F) < wet * 0.6F;
-            rock = weather ? broken(rock, wet > 0.5F) : rock == s.second ? s.main : s.second;
-         }
-      }
-      return rock;
-   }
-
-   /** rock()'s vertical joints, for DeepRock (the same rule). */
+   /** Subtle vertical joints: the close variant, or cobble and mossy cobble where it is wet. */
    static int joint(Column c, Suite s, int rock, int y, float wet, float joint) {
       long seed = c.seed;
       float along = value1(seed, c.colHash, y / 11.0F);

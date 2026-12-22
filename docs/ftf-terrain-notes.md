@@ -134,14 +134,14 @@ with four preset settings on the Underground page: `undergroundBiomeCoverage` (d
   one with FTF alone and one with the bridge and Still Life, have exactly the same cave-biome and surface-biome columns.
   But bridge 5.0-5.4 read FTF's depth as 1/128 per block when it rescaled it for Still Life, which made depths look
   smaller, so with those the same cells started their cave biomes 0-48 blocks deeper (32-128 blocks). 5.5 reads it as the
-  share of the column it is (`column_depth`): 32-64 blocks ([details](bridge.md#cave-biome-depth-55)).
+  share of the column it is: 32-64 blocks ([details](bridge.md#climate-translation)).
 - At the tester's coverage 0.35, 90% of cave floors at least 8 blocks down were in a surface biome around a snowy peak
   and a desert; at coverage 1.0, 3%.
 
 Minecraft's own surface rules check `above_preliminary_surface`, so such caves stay plain rock with Minecraft's biomes.
 Still Life's didn't (its own worlds never put a surface biome deep underground), so it laid snow blocks, sand and other
 ground blocks on those cave floors. Bridge 5.5 keeps them off (`cave_floor_guard`,
-[details](bridge.md#12-cave-floors)); Minecraft's check alone would still let small pockets near the surface through, because
+[details](bridge.md#cave-floors)); Minecraft's check alone would still let small pockets near the surface through, because
 on FTF's terrain the estimated surface it uses can sit 20-25 blocks below the real ground.
 
 ## Other mods

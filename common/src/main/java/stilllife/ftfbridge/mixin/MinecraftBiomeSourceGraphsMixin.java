@@ -9,11 +9,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import stilllife.ftfbridge.BridgeHooks;
 
-/** The multi-noise layout FreeTerraForged places biomes from: the VanillaBackport biomes at each world's amounts, then read for the cave floor guard. */
+/** Reads the multi-noise layout FreeTerraForged places biomes from (cave floor guard, mountain cooling, coastal biomes). */
 @Mixin(value = MinecraftBiomeSourceGraphs.class, remap = false)
 abstract class MinecraftBiomeSourceGraphsMixin {
    @ModifyReturnValue(method = "multiNoiseRoot", at = @At("RETURN"))
    private static BiomeCandidateRoot stilllife$biomeLayout(BiomeCandidateRoot root, BiomeSource source, HolderLookup.Provider lookups) {
-      return BridgeHooks.biomeLayout(root, lookups);
+      BridgeHooks.biomeLayout(root, lookups);
+      return root;
    }
 }

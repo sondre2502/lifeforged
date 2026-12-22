@@ -1,6 +1,6 @@
 # Changelog
 
-Details and reasons for every item are in [`docs/bridge.md`](docs/bridge.md) and
+How each feature works is in [`docs/bridge.md`](docs/bridge.md); the Still Life patch is in
 [`docs/still-life-ftf-edition.md`](docs/still-life-ftf-edition.md). New options are saved per world: worlds made with an
 earlier version keep them off.
 
@@ -16,6 +16,14 @@ earlier version keep them off.
 - More and larger pools on river floodplains.
 - One option, `wetlands` (0 to 2, default 1), replaces `humid_swamps`, `swamp_humidity` and `swamp_max_height`. A config
   file with `humid_swamps=false` becomes `wetlands=0`.
+- Removed VanillaBackport's biomes (`pale_garden`, `dappled_forest`, `sulfur_caves`) and `sulfur_rock`. They were off by
+  default. VanillaBackport itself is still required, because Still Life uses its blocks.
+- Eight fine-tuning options are now fixed at their defaults: `snow_caps`, `snow_cliff_steepness`, `snow_cap_fade`,
+  `keep_wetland_biomes`, `column_depth`, `salt_lake_max_relief`, `salt_lake_slope_pools` and `biome_set_blend`. Files that
+  still have them load; the log names the ones that no longer do anything.
+- Worlds made with Lifeforged 6.0.0 or older are no longer supported: they open, but new chunks are generated as in a new
+  world. Worlds made with 6.0.1 to 6.0.3 keep their settings.
+- Removed the fix for FreeTerraForged's Coastal Moisture Boost slider: FreeTerraForged shows the right value itself.
 - Fixed in every world: near the sea in humid climates, the shore pass could stop partway through a chunk ("shores failed"
   in the log), which left out gravel, mud and reeds there.
 

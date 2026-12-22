@@ -3,7 +3,6 @@ package stilllife.ftfbridge;
 import etcodehome.freeterraforged.world.worldgen.cell.Cell;
 import etcodehome.freeterraforged.world.worldgen.cell.heightmap.Levels;
 import etcodehome.freeterraforged.world.worldgen.feature.ScreeFeature;
-import net.minecraft.world.level.block.state.BlockState;
 
 /** Entry points for the bridge's mixins into FreeTerraForged (mixin classes cannot share code directly). */
 public final class BridgeHooks {
@@ -121,16 +120,15 @@ public final class BridgeHooks {
 
    /**
     * True when FTF's erosion decorator should leave this column alone: a snow top that is not on a cliff. With
-    * snow_cap_fade the lowest part of a snowy peaks cap is bared in patches here.
+    * mountain_snow off the lowest part of a snowy peaks cap is bared in patches here.
     */
    public static boolean keepSnow(ScreeFeature.Config config, net.minecraft.world.level.chunk.ChunkAccess chunk, int x, int y, int z, float steepness) {
-      Settings s = WorldLock.activeSettings();
-      if (!SnowCaps.active(s)) {
+      if (!BridgeConfig.enabled()) {
          return false;
       }
-      float cliff = SnowCaps.cliffSteepness(s, config);
+      float cliff = config.rockSteepness();
       boolean snow = SnowCaps.isSnow(chunk.getBlockState(new net.minecraft.core.BlockPos(x, y, z))) && steepness <= cliff;
-      if (s.snowCapFade() > 0.0 && SnowCaps.fadeBare(chunk, x, y, z, cliff > 0.0F ? steepness / cliff : 0.0F) && snow) {
+      if (SnowCaps.fadeBare(chunk, x, y, z, cliff > 0.0F ? steepness / cliff : 0.0F) && snow) {
          SnowCaps.bareRock(chunk, x, y, z);
       }
       return snow;
@@ -138,39 +136,36 @@ public final class BridgeHooks {
 
    /** Replacement answer for FTF's snow-layer erosion test, or null to keep FTF's own. */
    public static Boolean snowLayerErosion(ScreeFeature.Config config, float x, float z, float steepness) {
-      Settings s = WorldLock.activeSettings();
-      if (!SnowCaps.active(s)) {
+      if (!BridgeConfig.enabled()) {
          return null;
       }
-      return steepness > SnowCaps.cliffSteepness(s, config) || SnowCaps.bared((int)Math.floor(x), (int)Math.floor(z));
+      return steepness > config.rockSteepness() || SnowCaps.bared((int)Math.floor(x), (int)Math.floor(z));
    }
 
    // ---------------------------------------------------------------- biomes
 
-   public static etcodehome.freeterraforged.world.worldgen.runtime.BiomeCandidateRoot biomeLayout(
+   /** Reads the biome layout FreeTerraForged places biomes from (it is not changed). */
+   public static void biomeLayout(
       etcodehome.freeterraforged.world.worldgen.runtime.BiomeCandidateRoot root, net.minecraft.core.HolderLookup.Provider lookups
    ) {
-      // the VanillaBackport biomes at this world's amounts (none by default), then the readers of the final layout
-      etcodehome.freeterraforged.world.worldgen.runtime.BiomeCandidateRoot out = VanillaBackportBiomes.apply(root, lookups);
-      if (out != null && BridgeConfig.enabled()) {
+      if (root != null && BridgeConfig.enabled()) {
          try {
-            CaveFloorGuard.layout(out.entries());
+            CaveFloorGuard.layout(root.entries());
          } catch (Throwable t) {
             StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for the cave floor guard", StillLifeFtfBridge.MOD_ID, t);
          }
          try {
-            AlpineCooling.layout(out.entries(), lookups);
+            AlpineCooling.layout(root.entries(), lookups);
          } catch (Throwable t) {
-            StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for mountain cooling; format 18 worlds get no cooling", StillLifeFtfBridge.MOD_ID, t);
+            StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for mountain cooling; mountain_cooling does nothing", StillLifeFtfBridge.MOD_ID, t);
          }
          try {
-            CoastalBiomes.layout(out.entries());
+            CoastalBiomes.layout(root.entries());
          } catch (Throwable t) {
             StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for coastal biomes; coastal_biomes does nothing", StillLifeFtfBridge.MOD_ID, t);
          }
       }
 
-      return out;
    }
 
    // ---------------------------------------------------------------- cave floors
@@ -212,7 +207,6 @@ public final class BridgeHooks {
    @SuppressWarnings("unchecked")
    public static boolean keepsWetlandBiome(Object biome) {
       return BridgeConfig.enabled()
-         && WorldLock.activeSettings().keepWetlandBiomes()
          && biome instanceof net.minecraft.core.Holder<?> h
          && ((net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome>)h).is(KEEPS_WETLAND_BIOME);
    }

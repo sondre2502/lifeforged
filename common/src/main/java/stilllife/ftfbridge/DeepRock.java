@@ -249,7 +249,7 @@ final class DeepRock {
 
    // ------------------------------------------------------------------ per column
 
-   /** What a column needs at every height (attached to Strata.Column with rock_strata=deep). */
+   /** What a column needs at every height (attached to Strata.Column). */
    static final class Col {
       int n;
       Strata.Suite[][] stack = new Strata.Suite[MAX_P][];
@@ -286,16 +286,12 @@ final class DeepRock {
    private static final java.util.Set<Integer> LOGGED = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
    /**
-    * Prepares c (already set by Strata.Column.set for the blend) for rock_strata=deep.
+    * Prepares c (already set by Strata.Column.set) for the provinces of the blend.
     *
     * @param flags per province of the blend, see {@link #stack}
     */
    static void setup(Strata.Column c, long seed, int x, int z, Provinces.Blend blend, int[] flags) {
-      Col d = c.deepCache;
-      if (d == null) {
-         d = new Col();
-         c.deepCache = d;
-      }
+      Col d = c.deep;
       Provinces.Province[] ps = blend.provinces();
       // every province of the blend (where four meet, dropping one made a straight vertical step in the rock)
       int n = Math.min(MAX_P, ps.length);
@@ -351,7 +347,6 @@ final class DeepRock {
       d.und = (CoverNoise.value2(seed, x, z, 931, 420.0F) - 0.5F) * 56.0F;
       d.base = sea - 14 + (CoverNoise.value2(seed, x, z, 935, 260.0F) - 0.5F) * 60.0F;
       d.knot = Integer.MIN_VALUE;
-      c.deep = d;
    }
 
    /** The smooth terms at knot height y: undulation, warp x, warp z, bed thickness factor, border tongue scale. */
@@ -369,7 +364,7 @@ final class DeepRock {
    }
 
    /**
-    * The rock at height y of a prepared column (rock_strata=deep): Strata.STONE below the base. Smooth terms are linear
+    * The rock at height y of a prepared column: Strata.STONE below the base. Smooth terms are linear
     * between knots every 4 blocks of height (a pure function of position, the same for the skin and the body).
     */
    static int rock(Strata.Column c, int y, float wet, float joint) {
@@ -584,12 +579,12 @@ final class DeepRock {
                   continue;
                }
                if (col == null) {
-                  col = GroundCover.deepColumn(seed, x, z);
+                  col = GroundCover.column(seed, x, z);
                   if (col == null) {
                      return;
                   }
                }
-               int r = Strata.rock(col, yy, 0.0F, 0.0F);
+               int r = rock(col, yy, 0.0F, 0.0F);
                if (r != Strata.STONE) {
                   sec.setBlockState(lx, yy & 15, lz, GroundCover.rockBlock(r));
                   changed++;
@@ -607,12 +602,12 @@ final class DeepRock {
                      continue;
                   }
                   if (col == null) {
-                     col = GroundCover.deepColumn(seed, x, z);
+                     col = GroundCover.column(seed, x, z);
                      if (col == null) {
                         return;
                      }
                   }
-                  BlockState rb = GroundCover.rockBlock(Strata.rock(col, yy, 0.0F, 0.0F));
+                  BlockState rb = GroundCover.rockBlock(rock(col, yy, 0.0F, 0.0F));
                   if (rb != st) {
                      sec.setBlockState(lx, yy & 15, lz, rb);
                      changed++;
