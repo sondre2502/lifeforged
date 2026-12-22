@@ -182,10 +182,11 @@ final class BridgeConfig {
       section(t, "Mountains and snow", null);
       option(t, "snow_line_equator", s.snowLineEquator() == Settings.AUTO ? "auto" : plain(s.snowLineEquator()), """
          The snow line (the height above which snow lies all year) at the equator, as a Y level.
-         auto = worked out from this world's mountains and saved with it (Y 650 on tall presets).""");
+         auto = worked out from this world's mountains and saved with it (Y 820 with
+         FreeTerraForged's Tall Mountains).""");
       option(t, "snow_line_tundra", s.snowLineTundra() == Settings.AUTO ? "auto" : plain(s.snowLineTundra()), """
          The snow line at the warm edge of the tundra, as a Y level; not above snow_line_equator.
-         auto = worked out like snow_line_equator (Y 250 on tall presets).""");
+         auto = worked out like snow_line_equator (Y 304 with Tall Mountains).""");
       option(t, "mountain_snow", s.mountainSnow(), """
          true = snow lies where weather would put it: in gullies, hollows and shade, not on cliffs.
          false = Still Life's solid white snowy peaks. Needs the preset's Erosion Decorator, or else

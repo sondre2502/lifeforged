@@ -100,8 +100,8 @@ These are in `config/stilllife_ftf_bridge.properties`, and apply to **new** worl
 | `pole_distance` | `50000` | Blocks from the equator to the coldest climate. Smaller = climates change faster. |
 | `biome_sets` | `continents` | `continents`: one biome set per landmass. `regions`: several per continent (best for one-continent presets). Also `cells`, `halves`. |
 | `american_share` | `0.5` | How much is in the American biome set, 0 to 1. |
-| `snow_line_equator` | `auto` | Snow line at the equator (Y). `auto` = from this world's mountains (Y 650 on tall presets). |
-| `snow_line_tundra` | `auto` | Snow line at the warm edge of the tundra (Y). `auto` = Y 250 on tall presets. |
+| `snow_line_equator` | `auto` | Snow line at the equator (Y). `auto` = from this world's mountains (Y 820 with FreeTerraForged's Tall Mountains). |
+| `snow_line_tundra` | `auto` | Snow line at the warm edge of the tundra (Y). `auto` = Y 304 with Tall Mountains. |
 | `mountain_snow` | `true` | Snow where weather would put it. `false` = Still Life's solid white peaks. |
 | `ground_cover` | `true` | Scree and rocky soil. `false` = FreeTerraForged's one mix. |
 | `rock_strata` | `deep` | `off`, `bedded` (each mountain region its own rock, in tilted and folded layers, where rock is bare), `deep` (the same rocks through the whole land, also underground). Both use the same rocks. `deep` costs about 5-17% more generation time, most in mountains; set `bedded` to save it. |
