@@ -310,9 +310,36 @@ with its old growth 9% -> 64% of the box, temperate rainforest 81% -> 27%, beach
 distance from the sea, coastal rainforests on land: 0-50 blocks 21% -> 57% (the rest is beach), 50-200 blocks 3% -> 99%,
 200-370 blocks 22% -> 97%, 370-700 blocks 4% -> 6%. No other biome changed there.
 
-## 3. Swamps in humid lowland
+## 3. Wetlands
 
-*4.0. `humid_swamps` (on by default), `swamp_humidity`, `swamp_max_height`.*
+*6.1 (format 21). `wetlands` (default 1). Class `Wetness`.*
+
+**Problem.** The humid-swamp rule of 4.0 (below) knew only humidity and height. On FTF 1.0.0054 it made 36% of the dry land
+in a humid 3 x 3 km test area one biome, bayou; 65% of that lay on ground rising more than 6 blocks over 32. Floodplains and
+deltas, which FTF now carves, only counted where FTF tags a wetland. Raised land never counted: Still Life has
+wetlands only in its lowest band (weirdness up to 0.267), and the height mapping puts raised ground above it.
+
+**Change.** Each column gets a score from its strongest water source: river floodplain (`Cell.alluvialWetland`), river
+valley floor and delta islands (`Cell.riverMask`), or low ground between landforms (`Cell.terrainProminence`, which leaves
+FTF's uplift out). Dry air lowers it to 45%, so floodplains can be wet in any climate and basins only in humid ones. Above
+the threshold, the ground 8 blocks away in four directions must be within 3 blocks (5 on floodplains). Such columns get the
+wetland band whatever their height, up to the alpine band. Away from river mouths they stay 110 blocks inland, so beaches
+keep their place. Aspen swamps and salt lakes (section 4) use the same measure of low ground.
+
+![wetlands before and after](images/wetlands-6.1.png)
+*3 x 3 km of a humid coast. Left 6.0.3, right 6.1.0. Green = wetland biomes, blue = water.*
+
+![wetlands on a delta](images/wetlands-delta.png)
+*A river delta, 768 x 768 blocks, 6.1.0. The sand between channel and marsh is beach biome.*
+
+**Checked** on a dedicated NeoForge server (FTF 1.0.0054, default preset, seed 1337). Humid test area: wetlands 36% -> 7% of
+dry land, on ground rising more than 6 blocks over 32: 65% -> 19% of them. Points 600 blocks apart over 48 x 48 km:
+4.3% -> 1.6% of land, in 13 wetland biomes. Blocks of a floodplain: 15% -> 23% under water. A world saved by 6.0.3 gives the
+same biomes with 6.1.0 (6 of 36,864 points differ; running the same version twice gives 20).
+
+### Before 6.1: swamps in humid lowland
+
+*4.0. `humid_swamps`, `swamp_humidity`, `swamp_max_height`. Only worlds made before format 21 still use this.*
 
 **Problem.** Still Life's swamps, marshes and fens live in its "wetland" erosion band, which Lithosphere gives to low,
 wet land. FTF only marks its own river wetlands (a few spots along rivers), so Still Life's large swamp biomes almost
@@ -337,7 +364,7 @@ falls inside one of the two biomes' climate boxes (taken from Still Life's table
 wetland band in noise-shaped patches a few hundred blocks across. Flat means at most 4 blocks between the column and the
 ground 16 blocks away in four directions for aspen swamps, and at most `salt_lake_max_relief` (default 2) for salt lakes.
 `1` gives about a quarter of the qualifying land (thresholds measured over several seeds, `MASK_COVER`/`MASK_THRESHOLD`),
-`2` about half. Salt lakes may sit 25 blocks higher than `swamp_max_height`, because dry inland basins are often raised.
+`2` about half. Before 6.1, salt lakes could sit 25 blocks higher than `swamp_max_height`, because dry inland basins are often raised.
 
 **Why salt lakes need flatter ground (5.1).** With standing water (section 6) a salt lake should look like a sheet of
 shallow water on a white flat. FTF's "flat" land is often a gentle slope of 1-block terraces: a test salt lake at relief 4

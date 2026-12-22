@@ -52,9 +52,9 @@ final class BridgeConfig {
       };
       double pole = number(p, "pole_distance", d.poleDistance(), 1000.0, 1.0E7);
       double share = number(p, "american_share", d.americanShare(), 0.0, 1.0);
-      boolean swamps = bool(p, "humid_swamps", d.humidSwamps());
-      double swampHumidity = number(p, "swamp_humidity", d.swampHumidity(), -1.0, 1.0);
-      double swampMaxHeight = number(p, "swamp_max_height", d.swampMaxHeight(), 63.0, 400.0);
+      // 6.1: `wetlands` replaces humid_swamps, swamp_humidity and swamp_max_height; a file with humid_swamps=false keeps
+      // its meaning (only FreeTerraForged's own river wetlands)
+      double wetlands = number(p, "wetlands", "false".equalsIgnoreCase(p.getProperty("humid_swamps", "").trim()) ? 0.0 : d.wetlands(), 0.0, 2.0);
       boolean snowCaps = bool(p, "snow_caps", d.snowCaps());
       double snowCliff = number(p, "snow_cliff_steepness", d.snowCliffSteepness(), 0.0, 10.0);
       double aspen = number(p, "aspen_swamps", d.aspenSwamps(), 0.0, 2.0);
@@ -116,12 +116,12 @@ final class BridgeConfig {
          invalid("cave_floor_guard", caveFloorGuardRaw, "exact, vanilla or off");
       }
       settings = new Settings(
-         stillLife, pole, share, swamps, swampHumidity, swampMaxHeight, snowCaps, snowCliff,
+         stillLife, pole, share, d.humidSwamps(), d.swampHumidity(), d.swampMaxHeight(), snowCaps, snowCliff,
          aspen, salt, pools, upliftSmoothing, keepWetlandBiomes, beachMaxHeight, beachShallows, saltLakeWater,
          saltLakeMaxRelief, saltLakeSlopePools, biomeSetBlend, peakLineVariation, snowCapFade, biomeSets, biomeSetRegionSize,
          caveFloorGuard, columnDepth, mountainCooling, naturalSnow, groundCover, mountainSnow, d.snowLineClimate(), shores, forestVariety,
          rockStrata, snowLineEquator, snowLineTundra, !stillLife, paleGarden, dappledForest, sulfurCaves, sulfurRock,
-         coastalMoistureReach, coastalBiomes
+         coastalMoistureReach, coastalBiomes, wetlands
       );
 
       String text = text(enabled, settings);
@@ -264,9 +264,10 @@ final class BridgeConfig {
       option(t, "uplift_smoothing", plain(s.upliftSmoothing()), """
          Only for presets with raised continents: spreads FreeTerraForged's 40-100 block coastal
          cliff over this many blocks as gentle terraces. 0 = keep the cliff.""");
-      option(t, "humid_swamps", s.humidSwamps(), """
-         true = very humid lowland away from the coast can become swamp, marsh or fen, not only the
-         small wetlands along rivers.""");
+      option(t, "wetlands", plain(s.wetlands()), """
+         How common swamps, marshes, bogs and flooded grassland are on level ground: along rivers in
+         most climates, in low basins where the air is humid. 0 = only FreeTerraForged's own river
+         wetlands, 1 = normal, 2 = many.""");
       option(t, "wetland_pools", s.wetlandPools(), """
          true = shallow pools of water in swamps, bogs, fens and salt lakes at any height.""");
       option(t, "aspen_swamps", plain(s.aspenSwamps()), """
@@ -295,11 +296,6 @@ final class BridgeConfig {
       option(t, "snow_cap_fade", plain(s.snowCapFade()), """
          Only with mountain_snow=false: the lowest this many blocks of a snowy peak have patchy snow.
          0 = a hard edge.""");
-      option(t, "swamp_humidity", plain(s.swampHumidity()), """
-         Only with humid_swamps=true: how humid land must be to become swamp, -1 (dry) to 1 (wet).""");
-      option(t, "swamp_max_height", plain(s.swampMaxHeight()), """
-         Highest land for swamps and aspen swamps (salt lakes: 25 higher), on Still Life's height scale
-         (63 = sea level, 84 = the middle of all land).""");
       option(t, "salt_lake_max_relief", plain(s.saltLakeMaxRelief()), """
          Salt lakes only where the ground rises or falls by at most this many blocks over 32 blocks.""");
       option(t, "salt_lake_slope_pools", s.saltLakeSlopePools(), """

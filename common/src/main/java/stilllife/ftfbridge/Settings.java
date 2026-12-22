@@ -84,6 +84,8 @@ package stilllife.ftfbridge;
  * @param coastalMoistureReach blocks from the sea over which FreeTerraForged's Coastal Moisture Boost fades out (format
  *                            20, CoastalMoisture); 0 = FTF's own boost, which wets all low land at any distance
  * @param coastalBiomes       low coastal land past the beach gets Still Life's coast-only biomes (format 20, CoastalBiomes)
+ * @param wetlands            how common wetlands are (format 21, Wetness): 0 = only where FTF marks one, 1 = default, up to 2;
+ *                            OLD_WETLANDS = the rules of older worlds (humidSwamps, swampHumidity, swampMaxHeight)
  */
 record Settings(
    boolean stillLifeLatitude,
@@ -127,10 +129,13 @@ record Settings(
    double sulfurCaves,
    boolean sulfurRock,
    double coastalMoistureReach,
-   boolean coastalBiomes
+   boolean coastalBiomes,
+   double wetlands
 ) {
    /** snow_line_equator / snow_line_tundra "auto": resolved from the world's measured land heights (format 19). */
    static final double AUTO = -1.0;
+   /** `wetlands` of worlds before format 21: humid_swamps and swamp_max_height place their wetlands. */
+   static final double OLD_WETLANDS = -1.0;
 
    /**
     * True when this world places its mountain bands and snow line from the snow-line curve (format 18, latitude=still_life):
@@ -184,10 +189,10 @@ record Settings(
    }
 
    /** Defaults for a fresh properties file (the VanillaBackport biomes off: 0, 0, 0). */
-   static final Settings DEFAULT = new Settings(true, 50000.0, 0.5, true, 0.7, 80.0, true, 0.0, 1.0, 1.0, true, 1600.0, true, 8.0, 4.0, 0.35, 2.0, true, 384.0, 40.0, 24.0, SETS_CONTINENTS, 25.0, GUARD_EXACT, true, 0.25, true, true, true, 0.0, true, true, STRATA_DEEP, AUTO, AUTO, false, 0.0, 0.0, 0.0, true, 700.0, true);
+   static final Settings DEFAULT = new Settings(true, 50000.0, 0.5, true, 0.7, 80.0, true, 0.0, 1.0, 1.0, true, 1600.0, true, 8.0, 4.0, 0.35, 2.0, true, 384.0, 40.0, 24.0, SETS_CONTINENTS, 25.0, GUARD_EXACT, true, 0.25, true, true, true, 0.0, true, true, STRATA_DEEP, AUTO, AUTO, false, 0.0, 0.0, 0.0, true, 700.0, true, 1.0);
 
    /** What a world saved by bridge 3.x was generated with: none of the v4 changes. */
    static Settings legacy(boolean stillLifeLatitude, double poleDistance, double americanShare) {
-      return new Settings(stillLifeLatitude, poleDistance, americanShare, false, 0.5, 84.0, false, 0.0, 0.0, 0.0, false, 0.0, true, 0.0, 0.0, 0.0, 4.0, false, 0.0, 0.0, 0.0, SETS_CELLS, 25.0, GUARD_OFF, false, 0.0, false, false, false, 0.0, false, false, STRATA_OFF, 0.0, 0.0, false, 0.0, 0.0, 0.0, false, 0.0, false);
+      return new Settings(stillLifeLatitude, poleDistance, americanShare, false, 0.5, 84.0, false, 0.0, 0.0, 0.0, false, 0.0, true, 0.0, 0.0, 0.0, 4.0, false, 0.0, 0.0, 0.0, SETS_CELLS, 25.0, GUARD_OFF, false, 0.0, false, false, false, 0.0, false, false, STRATA_OFF, 0.0, 0.0, false, 0.0, 0.0, 0.0, false, 0.0, false, OLD_WETLANDS);
    }
 }

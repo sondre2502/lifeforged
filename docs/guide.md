@@ -86,6 +86,7 @@ give the world Still Life's 576-block height, with every mountain cut off flat a
 **Water and wetlands**
 - Beaches are a low band along the water.
 - Rocky shores below steep coasts, mud flats in warm shallow sea, reeds and lily pads on warm lakes.
+- Swamps, marshes and bogs follow rivers, deltas and low basins instead of covering whole humid regions.
 - Swamps, bogs, fens and salt lakes have standing water at any height.
 - On UPLIFT presets, the long cliff along coasts becomes gentle terraces.
 
@@ -106,7 +107,7 @@ These are in `config/stilllife_ftf_bridge.properties`, and apply to **new** worl
 | `rock_strata` | `deep` | `off`, `bedded` (each mountain region its own rock, in tilted and folded layers, where rock is bare), `deep` (the same rocks through the whole land, also underground). Both use the same rocks. `deep` costs about 5-17% more generation time, most in mountains; set `bedded` to save it. |
 | `forest_variety` | `true` | Natural clearings in forests. |
 | `shores` | `true` | Rocky shores, mud flats, lake reeds. |
-| `humid_swamps` | `true` | Swamps also in very humid lowland, not only along rivers. |
+| `wetlands` | `1` | How common swamps, marshes, bogs and flooded grassland are on level ground along rivers and in humid low basins. `0` = only FreeTerraForged's own river wetlands, `2` = many. |
 | `coastal_biomes` | `true` | Still Life's coast-only biomes (coastal temperate rainforest, pine woods ...) along the whole coast, about 370 blocks deep. `false` = only under steep coasts. |
 | `coastal_moisture_reach` | `700` | Blocks inland over which the preset's Coastal Moisture Boost fades out. `0` = FreeTerraForged's own boost, which wets all low land. |
 | `pale_garden` | `0` | VanillaBackport's Pale Garden in the most humid old temperate forests. 0 = off; 0.18 = the amount of Lifeforged 5.x; up to 2. |
@@ -191,8 +192,6 @@ You can skip this part unless you need it.
 | `snow_caps` | `true` | FreeTerraForged's erosion keeps mountain snow; only cliffs lose it. |
 | `snow_cliff_steepness` | `0` | Slope from which snow is cleared; 0 = the preset's rock steepness (0 to 10). |
 | `snow_cap_fade` | `24` | With `mountain_snow=false`: patchy snow at the bottom of snowy peaks (0 to 64). |
-| `swamp_humidity` | `0.7` | With `humid_swamps`: humidity from which land becomes swamp (-1 to 1). |
-| `swamp_max_height` | `80` | Highest land for swamps, on Still Life's height scale where 63 = sea level (63 to 400). |
 | `salt_lake_max_relief` | `2` | Salt lakes only where the ground varies at most this many blocks over 32 (1 to 16). |
 | `salt_lake_slope_pools` | `true` | Small round pools on stepped salt lake ground. |
 | `keep_wetland_biomes` | `true` | Still Life's wetland biomes keep their water instead of becoming bog, fen or marsh. |

@@ -6,6 +6,19 @@ earlier version keep them off.
 
 ## Lifeforged (formerly Still Life x FreeTerraForged Bridge)
 
+### 6.1.0
+**Wetlands are placed by where water would collect** (new worlds; worlds made with 6.0.x keep their old wetlands).
+
+- Swamps, marshes, bogs and flooded grassland now grow on level ground along rivers, on river floodplains and deltas, and in
+  low basins where the air is humid. Before, all humid land below a fixed height became swamp, hills included, and rivers in
+  other climates had almost none. Wetlands are fewer in humid regions but look like wetlands.
+- Low basins and valleys on raised land can be wetlands too; before, height ruled them out.
+- More and larger pools on river floodplains.
+- One option, `wetlands` (0 to 2, default 1), replaces `humid_swamps`, `swamp_humidity` and `swamp_max_height`. A config
+  file with `humid_swamps=false` becomes `wetlands=0`.
+- Fixed in every world: near the sea in humid climates, the shore pass could stop partway through a chunk ("shores failed"
+  in the log), which left out gravel, mud and reeds there.
+
 ### 6.0.3
 **Needs FreeTerraForged 1.0.0054 or newer.** FreeTerraForged rewrote its rivers, lakes, wetlands and continental uplift
 between 1.0.0039 and 1.0.0054, so new chunks do not match old ones in worlds made with an earlier FreeTerraForged, whatever
