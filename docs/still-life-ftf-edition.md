@@ -94,17 +94,8 @@ from the water above the floor instead: under water, at most 11 blocks (plus the
 
 ### The Dappled Forest ground (0.3.1-0.3.6, again from 0.3.8)
 
-VanillaBackport gives its Dappled Forest small patches of coarse dirt with a surface rule that it adds through
-`NoiseBasedChunkGenerator.buildSurface`, which FreeTerraForged's generator does not use. The edition's surface rule carries
-the same rule (2D noise, so FreeTerraForged's surface step accepts it): on dry floor surfaces of the Dappled Forest,
-coarse dirt where `minecraft:small_patch` is above 1.2. It only acts where the biome is, and Lifeforged places the
-Dappled Forest only with `dappled_forest` above 0 (off by default), so with the default settings it changes nothing.
-0.3.7-ftf, made while Lifeforged 6.0 did not place VanillaBackport's biomes, left it out.
-
-The Pale Garden has no surface rule of its own (grass and dirt, as Still Life's surface gives it), and the Sulfur Caves
-rock is placed by Lifeforged as a feature (`sulfur_rock`), because FreeTerraForged skips surface rules deep in rock. The
-VanillaBackport biomes are not carved into the climate table either: Lifeforged adds them at run time, at each world's
-amounts.
+A rule for small patches of coarse dirt in VanillaBackport's Dappled Forest. Lifeforged 6.1 no longer places that biome, so
+the rule does nothing now; it stays so that the edition does not change.
 
 ### Still Life Naturalized carries its own copy
 
@@ -115,7 +106,7 @@ added, nothing else changed).
 
 ## 3. Trees and plants that read the terrain (0.3.7-ftf): `patch_terrain.py`
 
-`patch_terrain.py` puts the bridge's placement filter `stilllife_ftf_bridge:terrain` (bridge 6.0; `bridge.md` section 15)
+`patch_terrain.py` puts the bridge's placement filter `stilllife_ftf_bridge:terrain` (bridge 6.0; [`datapacks.md`](datapacks.md))
 on Still Life's placed features, so they follow FreeTerraForged's terrain: trees off cliffs, 1:1 faces, fresh scree and
 bare rock and out of steep avalanche gullies, thinner on ridges and wind-swept ground; a ragged treeline (broadleaf trees
 from about 145 to 80 blocks below the snow line, conifers from 110 to 50) that climbs into sheltered gullies and up sunny

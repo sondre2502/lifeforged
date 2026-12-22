@@ -242,7 +242,6 @@ final class WetlandPoolsFeature extends Feature<NoneFeatureConfiguration> {
       double saltShare = WorldLock.activeSettings().saltLakeWater();
       double saltThreshold = saltShare > 0.0 ? n.saltThreshold(Math.min(0.95, saltShare * SALT_SHARE_GAIN)) : Double.POSITIVE_INFINITY;
       double poolThreshold = saltShare > 0.0 ? n.poolThreshold(Math.min(0.95, saltShare * SALT_SHARE_GAIN)) : Double.POSITIVE_INFINITY;
-      boolean slopePools = WorldLock.activeSettings().saltLakeSlopePools();
       Cell[] cells = WorldLock.activeSettings().wetlands() >= 0.0 ? StillLifeClimateBridge.chunkCells(x0 >> 4, z0 >> 4) : null;
 
       for (int lz = 0; lz < 16; lz++) {
@@ -266,9 +265,9 @@ final class WetlandPoolsFeature extends Feature<NoneFeatureConfiguration> {
                   continue;
                }
 
-               // salt_lake_slope_pools: on terraced ground (not a wide level terrace) small round pools instead of sheets, which
+               // on terraced ground (not a wide level terrace) small round pools instead of sheets, which
                // would only lie in bands along each step there
-               boolean sheet = !slopePools || ground.wide(x, z);
+               boolean sheet = ground.wide(x, z);
                if (sheet ? n.salt(x, z) < saltThreshold || island(seed, x, z) : n.saltPools.getValue(x, 0.0, z) < poolThreshold) {
                   continue;
                }

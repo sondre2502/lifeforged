@@ -185,21 +185,6 @@ final class CoverNoise {
       };
    }
 
-   /** Smooth 3D value noise in 0..1 at an already scaled position (features about 1 unit across). */
-   static float value3(long seed, float fx, float fy, float fz, int salt) {
-      int ix = (int)Math.floor(fx);
-      int iy = (int)Math.floor(fy);
-      int iz = (int)Math.floor(fz);
-      float tx = smooth(fx - ix);
-      float ty = smooth(fy - iy);
-      float tz = smooth(fz - iz);
-      float a0 = lerp(hash3(seed, ix, iy, iz, salt), hash3(seed, ix + 1, iy, iz, salt), tx);
-      float b0 = lerp(hash3(seed, ix, iy, iz + 1, salt), hash3(seed, ix + 1, iy, iz + 1, salt), tx);
-      float a1 = lerp(hash3(seed, ix, iy + 1, iz, salt), hash3(seed, ix + 1, iy + 1, iz, salt), tx);
-      float b1 = lerp(hash3(seed, ix, iy + 1, iz + 1, salt), hash3(seed, ix + 1, iy + 1, iz + 1, salt), tx);
-      return lerp(lerp(a0, b0, tz), lerp(a1, b1, tz), ty);
-   }
-
    private static float lerp(float a, float b, float t) {
       return a + (b - a) * t;
    }

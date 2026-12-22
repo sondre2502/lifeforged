@@ -14,7 +14,7 @@ import stilllife.ftfbridge.Platform;
 import stilllife.ftfbridge.StillLifeFtfBridge;
 
 /**
- * Fabric entry point. Registers the two features and adds them to their biomes with Fabric API's biome modifications
+ * Fabric entry point. Registers the wetland pools feature and adds every feature to its biomes with Fabric API's biome modifications
  * (what the biome modifier files do on NeoForge).
  */
 public final class StillLifeFtfBridgeFabric implements ModInitializer {
@@ -36,7 +36,6 @@ public final class StillLifeFtfBridgeFabric implements ModInitializer {
             return FabricLoader.getInstance().getModContainer(modId).map(m -> m.getMetadata().getVersion().getFriendlyString());
          }
       });
-      Registry.register(BuiltInRegistries.FEATURE, StillLifeFtfBridge.SULFUR_ROCK, StillLifeFtfBridge.sulfurRockFeature());
       Registry.register(BuiltInRegistries.FEATURE, StillLifeFtfBridge.WETLAND_POOLS, StillLifeFtfBridge.wetlandPoolsFeature());
       Registry.register(BuiltInRegistries.MATERIAL_CONDITION, StillLifeFtfBridge.SURFACE_LAYER, StillLifeFtfBridge.surfaceLayerCodec());
       Registry.register(BuiltInRegistries.MATERIAL_CONDITION, StillLifeFtfBridge.TERRAIN, StillLifeFtfBridge.terrainConditionCodec());
@@ -64,11 +63,6 @@ public final class StillLifeFtfBridgeFabric implements ModInitializer {
             BiomeModifications.addFeature(BiomeSelectors.tag(group.biomes()), GenerationStep.Decoration.VEGETAL_DECORATION, StillLifeFtfBridge.placed(f));
          }
       }
-      BiomeModifications.addFeature(
-         BiomeSelectors.tag(StillLifeFtfBridge.HAS_SULFUR_ROCK),
-         GenerationStep.Decoration.RAW_GENERATION,
-         StillLifeFtfBridge.placed(StillLifeFtfBridge.SULFUR_ROCK)
-      );
       BiomeModifications.addFeature(
          BiomeSelectors.tag(StillLifeFtfBridge.HAS_WETLAND_POOLS),
          GenerationStep.Decoration.LAKES,
