@@ -370,6 +370,7 @@ public final class StillLifeClimateBridge {
          final double cellLow = waterRules ? Wetness.low(cell, levels.unit) : 0.0;
          final double cellWater = waterRules ? Wetness.source(cell, levels.unit) : 0.0;
          final boolean riverside = waterRules && Wetness.riverside(cell);
+         final boolean cellLake = terrain.isLake();
          final float cellContinent = cell.continentId;
          final int cellContinentX = cell.continentX;
          final int cellContinentZ = cell.continentZ;
@@ -439,7 +440,7 @@ public final class StillLifeClimateBridge {
             humidSwamp = !submerged && !terrain.isWetland() && yBand <= YL_ALPINE
                && (riverside || inland >= CONT[3])
                && Wetness.score(cellWater, humidity, w.wetPatches.getValue(bx, 0.0, bz)) > w.wetThreshold
-               && relief(ctx, bx, bz, y, Wetness.RELIEF_REACH) <= Wetness.maxRelief(w.settings.wetlands(), cellAlluvial);
+               && wetRelief(ctx, bx, bz, y, Wetness.RELIEF_REACH) <= Wetness.maxRelief(w.settings.wetlands(), cellAlluvial);
          } else {
             humidSwamp = w.settings.humidSwamps()
             && !submerged
@@ -470,6 +471,14 @@ public final class StillLifeClimateBridge {
                // reads the neighbouring cells; `cell` may be reused by these lookups, so it is not used after this
                dryWetland = relief(ctx, bx, bz, y, 16) <= (saltFlat ? SALT_LAKE_RELIEF : FLAT_RELIEF);
             }
+         }
+
+         // FTF's own lakes in a salt lake climate are salt lakes too, with their shore
+         if (waterRules && !dryWetland && !ocean && group < 0.0 && inland >= CONT[3] && w.settings.saltLakes() > 0.0
+            && (cellLake || !submerged && !freshWater && !terrain.isWetland())) {
+            float wv = (float)Math.copySign(wetMagnitude(0.0), Climate.unquantizeCoord(weirdness));
+            dryWetland = inside(SALT_LAKE, Climate.unquantizeCoord(temperature), humidity, Climate.unquantizeCoord(continentalness), wv)
+               && (cellLake || lakeside(ctx, bx, bz, y));
          }
 
          double wetland = terrain.isWetland() || humidSwamp || dryWetland ? 1.0 : 0.0;
@@ -538,6 +547,33 @@ public final class StillLifeClimateBridge {
       }
       return hi - lo;
    }
+
+   /** relief() for wetlands: water counts at its surface, so the bed of a river next to a marsh is no slope. */
+   private static double wetRelief(GeneratorContext ctx, int bx, int bz, double y, int reach) {
+      double lo = y;
+      double hi = y;
+      for (int k = 0; k < 4; k++) {
+         Cell c = terrainCell(ctx, bx + reach * FLAT_DX[k], bz + reach * FLAT_DZ[k]);
+         float h = Math.max(c.height, c.terrain.isRiver() || c.terrain.isLake() ? c.riverWaterLevel : 0.0F);
+         double ny = Math.max(h, ctx.levels.water) * ctx.levels.terrainScaleFactor;
+         lo = Math.min(lo, ny);
+         hi = Math.max(hi, ny);
+      }
+      return hi - lo;
+   }
+
+   /** True on low ground within LAKESIDE blocks of an FTF lake: its shore. */
+   private static boolean lakeside(GeneratorContext ctx, int bx, int bz, double y) {
+      for (int k = 0; k < 4; k++) {
+         Cell c = terrainCell(ctx, bx + LAKESIDE * FLAT_DX[k], bz + LAKESIDE * FLAT_DZ[k]);
+         if (c.terrain.isLake() && c.riverWaterLevel > 0.0F && y - c.riverWaterLevel * ctx.levels.terrainScaleFactor <= 4.0) {
+            return true;
+         }
+      }
+      return false;
+   }
+
+   private static final int LAKESIDE = 12;
 
    private static boolean isSea(Cell cell, Levels levels) {
       Terrain t = cell.terrain;
@@ -1011,6 +1047,17 @@ public final class StillLifeClimateBridge {
       }
    }
 
+   /** The erosion number the biome lookup gives ordinary land here: the biome set's half plus Still Life's highland offset. */
+   static double lowlandErosion(int x, int z) {
+      StillLifeClimateBridge.World w = active;
+      if (w == null) {
+         return Double.NaN;
+      }
+      Cell c = new Cell();
+      w.ctx.heightmap.continent().apply(c, x, z);
+      return biomeSetGroup(w, w.ctx, c.continentId, c.continentX, c.continentZ, x, z) + 0.49 * (0.06 + 0.198);
+   }
+
    /** biome_sets=cells: one set per FTF continent cell, read at the warped point. */
    private static double cellSet(StillLifeClimateBridge.World w, GeneratorContext ctx, double wx, double wz) {
       Cell scratch = SET_SCRATCH.get().reset();
@@ -1403,16 +1450,21 @@ public final class StillLifeClimateBridge {
     * and with the uneroded one otherwise, which made the snow line and alpine bands depend on generation order.)
     */
    static double terrainHeight(GeneratorContext ctx, int x, int z) {
+      return terrainCell(ctx, x, z).height * ctx.levels.terrainScaleFactor;
+   }
+
+   /** The cell terrainHeight() reads; it may be reused by the next lookup on this thread. */
+   private static Cell terrainCell(GeneratorContext ctx, int x, int z) {
       if (QUICK_HEIGHTS.get()) {
-         return CellSampler.getCachedOrLookup(ctx.lookup, x, z, false).height * ctx.levels.terrainScaleFactor;
+         return CellSampler.getCachedOrLookup(ctx.lookup, x, z, false);
       }
       Cell[] cells = ctx.filteredChunkCache.getFilteredChunk(x >> 4, z >> 4);
       if (cells != null) {
-         return cells[(z & 15) * 16 + (x & 15)].height * ctx.levels.terrainScaleFactor;
+         return cells[(z & 15) * 16 + (x & 15)];
       }
       Cell c = CLIMATE_CACHE.get().cell.reset();
       ctx.heightmap.apply(c, x, z, false);
-      return c.height * ctx.levels.terrainScaleFactor;
+      return c;
    }
 
    /**

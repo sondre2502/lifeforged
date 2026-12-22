@@ -62,6 +62,18 @@ public final class BridgeHooks {
       GroundCover.end();
    }
 
+   /** Painted country's terracotta bands over one chunk, at the end of FTF's erosion decorator. */
+   public static void paintedChunk(net.minecraft.world.level.WorldGenLevel level, net.minecraft.core.BlockPos origin) {
+      if (!BridgeConfig.enabled()) {
+         return;
+      }
+      try {
+         DeepRock.paint(level, level.getChunk(origin.getX() >> 4, origin.getZ() >> 4));
+      } catch (RuntimeException | LinkageError e) {
+         logOnce("painted country", e);
+      }
+   }
+
    /** shores' pass over one chunk, at the end of FTF's erosion decorator. */
    public static void shoresChunk(net.minecraft.world.level.WorldGenLevel level, net.minecraft.core.BlockPos origin) {
       if (!Shores.active(WorldLock.activeSettings())) {
@@ -160,6 +172,11 @@ public final class BridgeHooks {
             StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for mountain cooling; mountain_cooling does nothing", StillLifeFtfBridge.MOD_ID, t);
          }
          try {
+            PaintedCountry.layout(root.entries());
+         } catch (Throwable t) {
+            StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for painted country; its rock is ordinary stone", StillLifeFtfBridge.MOD_ID, t);
+         }
+         try {
             CoastalBiomes.layout(root.entries());
          } catch (Throwable t) {
             StillLifeFtfBridge.LOG.error("[{}] could not read the biome layout for coastal biomes; coastal_biomes does nothing", StillLifeFtfBridge.MOD_ID, t);
@@ -202,6 +219,13 @@ public final class BridgeHooks {
       net.minecraft.core.registries.Registries.BIOME,
       net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(StillLifeFtfBridge.MOD_ID, "wetland_biomes")
    );
+
+   private static final net.minecraft.resources.ResourceLocation SALT_LAKE = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("still_life", "salt_lake");
+
+   /** True for Still Life's salt lake, chosen for one of FTF's lakes. */
+   public static boolean saltLake(net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> biome) {
+      return BridgeConfig.enabled() && biome != null && biome.is(SALT_LAKE);
+   }
 
    /** Wetland water keeps a Still Life wetland biome FTF's own wetland test does not recognise. */
    @SuppressWarnings("unchecked")

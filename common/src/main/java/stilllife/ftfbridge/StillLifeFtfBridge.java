@@ -36,6 +36,7 @@ public final class StillLifeFtfBridge {
    /** The riverside plant features, in vegetal decoration order (trees first). */
    public static final java.util.List<ResourceLocation> RIVERSIDE = java.util.List.of(
       id("riverside_willows"), id("riverside_birches"), id("riverside_reeds"), id("riverside_plants"),
+      id("floodplain_reeds"), id("floodplain_plants"),
       // above the trees (every overworld biome; the filter decides where): the trees and shrubs that break up the treeline,
       // ledges, hollows (docs/datapacks.md); the belt's ground and plants per biome
       // group are BELT_GROUPS

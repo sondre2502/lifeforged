@@ -1,6 +1,7 @@
 package stilllife.ftfbridge;
 
 import etcodehome.freeterraforged.world.worldgen.cell.Cell;
+import etcodehome.freeterraforged.world.worldgen.cell.rivermap.RiverZone;
 
 /**
  * Where wetlands go in worlds from format 21 (`wetlands`): one score per column, from what brings water there.
@@ -62,6 +63,18 @@ final class Wetness {
    /** Beside a river channel, or an island of its delta. */
    static boolean riverside(Cell cell) {
       return cell.riverMask <= RIVERSIDE;
+   }
+
+   /** How much the column belongs to a river's floodplain or the islands of its delta, 0..1. */
+   static float floodplain(Cell cell) {
+      boolean delta = cell.riverZone == RiverZone.None && riverside(cell);
+      return delta ? 1.0F : Math.max(0.0F, Math.min(1.0F, cell.alluvialWetland));
+   }
+
+   /** Floodplains, deltas, and river banks in low country: soft ground, however steep the bank itself is. */
+   static boolean softBank(Cell cell, float unit) {
+      return floodplain(cell) >= 0.3F
+         || (cell.riverZone == RiverZone.Riverbed || cell.riverZone == RiverZone.Banks) && low(cell, unit) > 0.5;
    }
 
    /** 1 beside a river, 0 outside its valley. */

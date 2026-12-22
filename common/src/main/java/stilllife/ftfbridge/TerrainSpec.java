@@ -103,7 +103,8 @@ final class TerrainSpec {
    // ---------------------------------------------------------------- the fields (groups of at most 16)
 
    record Ranges(float minSlope, float maxSlope, float minSediment, float maxSediment, float minHollow, float maxHollow,
-                 float minTemperature, float maxTemperature, float minSnowLine, float maxSnowLine, float minClimate, float maxClimate) {
+                 float minTemperature, float maxTemperature, float minSnowLine, float maxSnowLine, float minClimate, float maxClimate,
+                 float minFloodplain, float maxFloodplain) {
       static final MapCodec<Ranges> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             min("min_slope").forGetter(Ranges::minSlope),
             max("max_slope").forGetter(Ranges::maxSlope),
@@ -118,7 +119,9 @@ final class TerrainSpec {
             // Still Life's latitude temperature of the column (-1..1, not lowered by height):
             // spruce treeline features stay out of hot country, its own treeline bushes stay in it
             min("min_climate").forGetter(Ranges::minClimate),
-            max("max_climate").forGetter(Ranges::maxClimate)
+            max("max_climate").forGetter(Ranges::maxClimate),
+            min("min_floodplain").forGetter(Ranges::minFloodplain),
+            max("max_floodplain").forGetter(Ranges::maxFloodplain)
          ).apply(i, Ranges::new));
    }
 
@@ -369,6 +372,14 @@ final class TerrainSpec {
       if (r.minSlope >= 0.45F && level != null && MountainSnow.deepSnow(level, x, z)) {
          return false;
       }
+      // and they stay off low river banks, whose few blocks of drop count as steep: those are soil, not cliffs
+      if (r.minSlope >= 0.45F && Wetness.softBank(cell, ctx.levels.unit)) {
+         return false;
+      }
+      // nor do they smear the bands of painted country, whose cliffs already show them
+      if (r.minSlope >= 0.45F && GroundCover.deepRocks() && PaintedCountry.at(Provinces.at(seed, x, z), seed)) {
+         return false;
+      }
       // snow_curve worlds: Still Life's snow disks only where its own surface is kept (keeps_own_surface: arctic and frozen
       // biomes); elsewhere mountain_snow decides the snow ground, and a disk reaching into a neighbouring chunk after
       // that chunk's snow pass (or before it) made the snow depend on the order chunks were generated in
@@ -379,6 +390,12 @@ final class TerrainSpec {
             return false;
          }
       }
+      if (r.minFloodplain != NEG || r.maxFloodplain != POS) {
+         float floodplain = Wetness.floodplain(cell);
+         if (floodplain < r.minFloodplain || floodplain > r.maxFloodplain) {
+            return false;
+         }
+      }
       float sediment = TerrainFilter.sediment(cell);
       if (sediment < r.minSediment || sediment > r.maxSediment) {
          return false;
@@ -386,7 +403,7 @@ final class TerrainSpec {
       if (!this.riverZones.isEmpty() && !this.riverZones.contains(TerrainFilter.riverZone(cell))) {
          return false;
       }
-      if (!this.terrainCategories.isEmpty() && !this.terrainCategories.contains(TerrainFilter.category(cell))) {
+      if (!this.terrainCategories.isEmpty() && !this.terrainCategories.contains(this.category(level, chunk, cell, x, y, z))) {
          return false;
       }
       if (this.maxAboveWater != Integer.MAX_VALUE) {
@@ -535,7 +552,7 @@ final class TerrainSpec {
             TerrainFacts.climate(k, cell, ctx.heightmap.levels(), chunk, x, z);
             GroundCover.Climate c = TerrainFacts.climateOf(k, x, z);
             boolean dryKaolin = (c == GroundCover.Climate.ARID || c == GroundCover.Climate.RED_ARID) && GroundCover.kaolinRock();
-            if ((this.suites & 1 << Strata.suite(p, seed, dryKaolin).ordinal()) == 0) {
+            if ((this.suites & 1 << (PaintedCountry.at(p, seed) ? Strata.Suite.PAINTED : Strata.suite(p, seed, dryKaolin)).ordinal()) == 0) {
                return false;
             }
          }
@@ -634,6 +651,16 @@ final class TerrainSpec {
          probe.facts = TerrainFacts.chunk(ctx, seed, x >> 4, z >> 4);
       }
       return probe.facts;
+   }
+
+   /** The terrain category, with FTF's lakes in the salt lake biome as "salt_lake" (no reeds or lily pads there). */
+   private String category(WorldGenLevel level, ChunkAccess chunk, Cell cell, int x, int y, int z) {
+      String category = TerrainFilter.category(cell);
+      if (!category.equals("lake")) {
+         return category;
+      }
+      ChunkAccess c = chunk != null ? chunk : level.getChunk(x >> 4, z >> 4);
+      return c.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y - 1), QuartPos.fromBlock(z)).is(Shores.SALT_LAKE) ? "salt_lake" : category;
    }
 
    private SnowField.Chunk snow(Probe probe, GeneratorContext ctx, long seed, int x, int z) {

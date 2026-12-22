@@ -1,5 +1,6 @@
 package stilllife.ftfbridge.mixin;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
@@ -22,6 +23,8 @@ import stilllife.ftfbridge.BridgeHooks;
  * <p>Wetland water (1.0.0027+) keeps the biome chosen there only if it counts as a wetland ({@code WetlandBiomeTags.isWetland}:
  * swamp/wetland tags or a name with swamp, marsh, bog, fen...). Still Life's other wetland-climate biomes (muskegs, floodplain,
  * flooded prairie, salt lake...; tag stilllife_ftf_bridge:wetland_biomes) count too.
+ *
+ * <p>Lakes: FTF turns the biome of all lake water into a river biome, salt lakes included; those stay salt lakes.
  *
  * <p>Shorelines (1.0.0046+): where an ocean biome would reach dry land, FTF looks up the land biome of the nearest dry block, but
  * from its own climate numbers, not through the sampler Lifeforged translates. Along every coast that gave a few blocks of a
@@ -59,6 +62,12 @@ abstract class TerrainBiomeRoleSelectionMixin {
       } finally {
          BridgeHooks.leaveShore();
       }
+   }
+
+   /** FTF gives every lake a river biome; a lake in a salt lake climate stays a salt lake. */
+   @ModifyReturnValue(method = "resolve", at = @At("RETURN"), require = 0)
+   private Holder<Biome> stilllife$keepSaltLake(Holder<Biome> picked, @Local(argsOnly = true) Holder<Biome> selected) {
+      return picked != selected && BridgeHooks.saltLake(selected) ? selected : picked;
    }
 
    @WrapOperation(

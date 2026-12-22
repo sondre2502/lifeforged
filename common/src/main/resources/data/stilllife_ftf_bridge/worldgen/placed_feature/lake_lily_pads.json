@@ -18,7 +18,8 @@
         "lake"
       ],
       "requires_option": "shores",
-      "min_temperature": 0.35
+      "min_temperature": 0.35,
+      "min_humidity": -0.6
     },
     {
       "type": "minecraft:biome"

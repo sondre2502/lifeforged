@@ -29,6 +29,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
  */
 final class MountainSnow {
    static final TagKey<Biome> DRY = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_dry"));
+
    private MountainSnow() {
    }
 
@@ -92,8 +93,6 @@ final class MountainSnow {
       return f.score(i, y) >= 0.0 && f.depth(i, y) >= SnowModel.FACE_BLOCK_DEPTH;
    }
 
-   /** Biomes whose snow ground belongs to the mountains (so the model may bare it), not to a cold lowland climate. */
-   static final TagKey<Biome> MOUNTAIN = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_mountain"));
 
    /**
     * Glaciers and ice keep their snow whatever the model says: biomes whose name has a word "ice", "frozen" or

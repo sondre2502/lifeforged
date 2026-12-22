@@ -593,7 +593,10 @@ final class GroundCover {
             Extra e = Extra.get();
             // kaolin fines only in the clay rock regions themselves (the same rule as their bedrock)
             Strata.Suite suite = !sandTop && kaolinRegion(province) ? Strata.suite(province, seed, true) : null;
-            if (suite == Strata.Suite.KAOLIN_BUFF || suite == Strata.Suite.KAOLIN_OCHRE) {
+            if (!sandTop && PaintedCountry.at(province, seed)) {
+               // painted country: crumbled terracotta with gravel
+               m = v < 0.4F ? GRAVEL : rockState(v2 < 0.6F ? Strata.T_PLAIN : Strata.T_ORANGE);
+            } else if (suite == Strata.Suite.KAOLIN_BUFF || suite == Strata.Suite.KAOLIN_OCHRE) {
                // clay rock regions: crumbled kaolin with gravel
                m = v < 0.4F ? GRAVEL : rockState(v2 < 0.6F ? suite.main : suite.companion);
             } else {
@@ -1069,6 +1072,13 @@ final class GroundCover {
          this.createLimestone = net.minecraft.core.registries.BuiltInRegistries.BLOCK
             .getOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "limestone"))
             .map(net.minecraft.world.level.block.Block::defaultBlockState).orElse(null);
+         r[Strata.T_PLAIN] = Blocks.TERRACOTTA.defaultBlockState();
+         r[Strata.T_ORANGE] = Blocks.ORANGE_TERRACOTTA.defaultBlockState();
+         r[Strata.T_RED] = Blocks.RED_TERRACOTTA.defaultBlockState();
+         r[Strata.T_YELLOW] = Blocks.YELLOW_TERRACOTTA.defaultBlockState();
+         r[Strata.T_WHITE] = Blocks.WHITE_TERRACOTTA.defaultBlockState();
+         r[Strata.T_BROWN] = Blocks.BROWN_TERRACOTTA.defaultBlockState();
+         r[Strata.T_LIGHT_GRAY] = Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState();
          r[Strata.C_LIMESTONE] = this.createLimestone != null ? this.createLimestone : DIORITE;
       }
 
@@ -1171,7 +1181,7 @@ final class GroundCover {
          int[] flags = new int[n];
          for (int i = 0; i < n; i++) {
             Provinces.Province p = blend.provinces()[i];
-            flags[i] = (ns && kaolinRegion(p) ? 1 : 0) | (ns ? 2 : 0) | (ns && drierHalf(p) ? 4 : 0) | (create ? 8 : 0);
+            flags[i] = (ns && kaolinRegion(p) ? 1 : 0) | (ns ? 2 : 0) | (ns && drierHalf(p) ? 4 : 0) | (create ? 8 : 0) | (PaintedCountry.at(p, seed) ? 16 : 0);
          }
          c.set(seed, x, z);
          DeepRock.setup(c, seed, x, z, blend, flags);

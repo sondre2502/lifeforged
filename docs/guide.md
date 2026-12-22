@@ -73,6 +73,7 @@ give the world Still Life's 576-block height, with every mountain cut off flat a
 **Ground and rock**
 - Scree (loose broken rock) lies below cliffs and on bare high ground. Steep slopes have thin rocky soil.
 - Each mountain region has its own rock, and some show tilted and folded rock layers, through the whole land.
+- Painted deserts have bands of coloured terracotta, with sand and red sand on ledges and gentle ground.
 - Sand appears only where the ground is sand already. River banks are left as they are.
 - Cave floors stay free of snow and sand.
 
@@ -86,7 +87,8 @@ give the world Still Life's 576-block height, with every mountain cut off flat a
 - Rocky shores below steep coasts, mud flats in warm shallow sea, reeds and lily pads on warm lakes.
 - Swamps, marshes and bogs follow rivers, deltas and low basins instead of covering whole humid regions.
 - Swamps, bogs, fens and salt lakes have standing water at any height.
-- On UPLIFT presets, the long cliff along coasts becomes gentle terraces.
+- FreeTerraForged's long cliff between raised land and the coast becomes a slope.
+- Lakes in hot, dry American country are salt lakes with a white crust.
 
 ## 4. Main settings
 
@@ -176,7 +178,7 @@ You can skip this part unless you need it.
 | `peak_line_variation` | `40` | Blocks by which the snow line wanders, lower in gullies, higher on ridges (0 to 160). |
 | `natural_snow_layers` | `true` | Thin snow follows the real ground; leaves keep snow only in snowfields. Needs the Smooth Layer Decorator. |
 | `cave_floor_guard` | `exact` | `exact`: no snow or sand on cave floors. `vanilla`: Minecraft's check. `off`: Still Life's own rules. |
-| `uplift_smoothing` | `1600` | UPLIFT presets: blocks over which the coastal cliff is spread as terraces (0 to 4000; 0 = off). |
+| `uplift_smoothing` | `1600` | Blocks over which FreeTerraForged's cliff between raised land and the coast becomes a slope (0 to 4000; 0 = off). |
 | `beach_max_height` | `8` | Coast more than this above the sea is never beach (0 to 256; 0 = no limit). |
 | `beach_shallows` | `4` | Sea up to this deep next to the shore is beach (0 to 32). |
 | `wetland_pools` | `true` | Standing water in wetlands and salt lakes at any height. |
@@ -197,7 +199,6 @@ With `latitude=ftf` the snow line uses FreeTerraForged's sea-level temperature, 
 - **Erosion Decorator** must be on for scree, rock and shores. With it off, the snow model still runs if
   `natural_snow_layers` and the **Smooth Layer Decorator** are on (without scree); the log says so.
 - **Smooth Layer Decorator** must be on for `natural_snow_layers`.
-- **Continent type UPLIFT** is the only one where `uplift_smoothing` does something.
 
 ### Rock types
 

@@ -212,8 +212,8 @@ final class BridgeConfig {
            deep   = the same rocks through the whole land, also underground (the default). Costs
                     about 5-17% more generation time, most of it in mountains; set bedded to save
                     that.
-         Both use the same rocks. Nature's Spirit adds kaolin, travertine and chert; Create adds its
-         limestone to the pale limestone regions.""");
+         Both use the same rocks. Painted deserts have bands of coloured terracotta. Nature's
+         Spirit adds kaolin, travertine and chert; Create adds its limestone to pale regions.""");
       option(t, "cave_floor_guard", s.caveFloorGuard(), """
          Where Still Life's surface blocks (snow, sand, mud) may go in caves.
            exact   = only on ground open to the sky or under water, never on cave floors.
@@ -234,8 +234,8 @@ final class BridgeConfig {
       option(t, "beach_shallows", plain(s.beachShallows()), """
          Sea up to this many blocks deep next to the shore is a beach biome. 0 = ocean up to the shore.""");
       option(t, "uplift_smoothing", plain(s.upliftSmoothing()), """
-         Only for presets with raised continents: spreads FreeTerraForged's 40-100 block coastal
-         cliff over this many blocks as gentle terraces. 0 = keep the cliff.""");
+         Where raised land meets the coast FreeTerraForged leaves a cliff of up to 40-100 blocks. This
+         turns it into a slope this many blocks long. 0 = keep the cliff.""");
       option(t, "wetlands", plain(s.wetlands()), """
          How common swamps, marshes, bogs and flooded grassland are on level ground: along rivers in
          most climates, in low basins where the air is humid. 0 = only FreeTerraForged's own river
@@ -246,7 +246,8 @@ final class BridgeConfig {
          How common aspen swamps are (American biome set): 0 = only in river wetlands, 1 = about a
          quarter of the cool, dry, flat land that suits them, 2 = about half.""");
       option(t, "salt_lakes", plain(s.saltLakes()), """
-         How common salt lakes are (American biome set, hot dry flat land), on the same scale.""");
+         How common salt lakes are (American biome set, hot dry flat land), on the same scale.
+         Above 0, FreeTerraForged's own lakes there are salt lakes too.""");
       option(t, "salt_lake_water", plain(s.saltLakeWater()), """
          Only with wetland_pools=true: share of a salt lake under a thin sheet of water. 0 = dry.""");
 

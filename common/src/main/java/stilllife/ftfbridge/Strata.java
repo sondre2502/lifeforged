@@ -53,7 +53,15 @@ final class Strata {
    static final int K_YELLOW = 20;
    /** Create's limestone (only chosen with Create installed; diorite without it). */
    static final int C_LIMESTONE = 21;
-   static final int COUNT = 22;
+   // terracotta, the rock of painted country
+   static final int T_PLAIN = 22;
+   static final int T_ORANGE = 23;
+   static final int T_RED = 24;
+   static final int T_YELLOW = 25;
+   static final int T_WHITE = 26;
+   static final int T_BROWN = 27;
+   static final int T_LIGHT_GRAY = 28;
+   static final int COUNT = 29;
 
    // how a suite's rock is built
    /** Massive: one rock, fine grain and joints only. */
@@ -104,7 +112,9 @@ final class Strata {
        * Limestone with Create (L 75): Create's limestone; grain diorite (7); beds calcite (15); andesite markers (20). Every
        * mode with Create installed (regional / bedded: worlds made with bridge 6.0 that saved create_limestone).
        */
-      LIMESTONE_C(C_LIMESTONE, CALCITE, DIORITE, ANDESITE, BEDDED);
+      LIMESTONE_C(C_LIMESTONE, CALCITE, DIORITE, ANDESITE, BEDDED),
+      /** Painted country: terracotta in continuous coloured bands (see {@link #painted}), not one main rock. */
+      PAINTED(T_PLAIN, T_ORANGE, T_PLAIN, T_WHITE, MASSIVE);
 
       final int main;
       /** The rock of ordinary beds. */
@@ -163,6 +173,79 @@ final class Strata {
          case WEAK -> h < 0.5F ? 0.0F : 0.25F + 0.5F * (h - 0.5F);
          default -> 0.0F;
       };
+   }
+
+   /**
+    * Painted country's beds for one world, from the bottom up: which bed lies at each block of height, and each bed's
+    * colour. Drawn from the seed, never repeating: thick beds of plain and orange terracotta, thinner red ones, and now and
+    * then a thin pale, yellow or brown one.
+    */
+   record Bands(long seed, short[] bedAt, byte[] colour) {
+      static Bands of(long seed) {
+         Bands b = bands;
+         if (b == null || b.seed != seed) {
+            b = draw(seed);
+            bands = b;
+         }
+         return b;
+      }
+
+      private static Bands draw(long seed) {
+         java.util.SplittableRandom r = new java.util.SplittableRandom(seed ^ 0x7E44AC077AL);
+         short[] at = new short[HEIGHT];
+         byte[] colour = new byte[HEIGHT];
+         int bed = 0;
+         int base = T_PLAIN;
+         for (int y = 0; y < HEIGHT; bed++) {
+            int thick;
+            double k = r.nextDouble();
+            if (bed > 0 && !accent(colour[bed - 1]) && k < 0.34) {
+               colour[bed] = (byte)(k < 0.13 ? T_WHITE : k < 0.22 ? T_YELLOW : k < 0.28 ? T_BROWN : T_LIGHT_GRAY);
+               thick = 1 + r.nextInt(k < 0.13 ? 2 : 3);
+            } else if (k > 0.86) {
+               colour[bed] = T_RED;
+               thick = 2 + r.nextInt(4);
+            } else {
+               base = base == T_PLAIN ? T_ORANGE : T_PLAIN;
+               colour[bed] = (byte)base;
+               thick = 3 + (int)(9.0 * r.nextDouble() * r.nextDouble()) + r.nextInt(3);
+            }
+            for (int i = 0; i < thick && y < HEIGHT; i++) {
+               at[y++] = (short)bed;
+            }
+         }
+         return new Bands(seed, at, colour);
+      }
+
+      private static boolean accent(int rock) {
+         return rock == T_WHITE || rock == T_YELLOW || rock == T_BROWN || rock == T_LIGHT_GRAY;
+      }
+   }
+
+   private static final int HEIGHT = 1600;
+   private static volatile Bands bands;
+
+   /** How far the beds of painted country sag or rise at a column (blocks): broad swells and shorter folds. */
+   static float paintedOffset(long seed, int x, int z) {
+      return 60.0F * (CoverNoise.noise3(seed, x / 520.0F, 0.5F, z / 520.0F, 867) - 0.5F)
+         + 26.0F * (CoverNoise.noise3(seed, x / 150.0F, 0.5F, z / 150.0F, 869) - 0.5F);
+   }
+
+   /**
+    * The terracotta at a block. Beds swell and thin along their length and have ragged edges; thin beds (pale, yellow,
+    * brown) are lenses that pinch out, leaving the bed under them.
+    */
+   static int painted(Column c, float offset, int y) {
+      long seed = c.seed;
+      Bands b = Bands.of(seed);
+      float v = y + offset + 14.0F * (CoverNoise.noise3(seed, c.x / 55.0F, y / 22.0F, c.z / 55.0F, 871) - 0.5F)
+         + 3.0F * (CoverNoise.noise3(seed, c.x / 7.0F, y / 5.0F, c.z / 7.0F, 873) - 0.5F);
+      int bed = b.bedAt[Math.max(0, Math.min(HEIGHT - 1, (int)Math.floor(v) + 400))];
+      int rock = b.colour[bed];
+      if (bed > 0 && Bands.accent(rock) && CoverNoise.noise3(seed, c.x / 80.0F, bed * 3.7F, c.z / 80.0F, 875) < 0.47F) {
+         rock = b.colour[bed - 1];
+      }
+      return rock;
    }
 
    /** The weathered (broken / mossy) form of a rock, for wet joints and coarse scree. */
