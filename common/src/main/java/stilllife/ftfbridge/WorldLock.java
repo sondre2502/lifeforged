@@ -14,7 +14,7 @@ import net.minecraft.world.level.storage.LevelResource;
 /** The settings a world was created with, saved next to its level.dat. */
 final class WorldLock {
    static final String FILE_NAME = "stilllife_ftf_bridge.json";
-   private static final int FORMAT = 20;
+   private static final int FORMAT = 21;
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    private static volatile WorldLock.Lock current;
 
@@ -121,7 +121,9 @@ final class WorldLock {
                   bool(o, "sulfur_rock", true),
                   // the coastal reading of FTF's moisture boost came with format 20; older worlds keep FTF's humidity
                   num(o, "coastal_moisture_reach", 0.0),
-                  bool(o, "coastal_biomes", false)
+                  bool(o, "coastal_biomes", false),
+                  // wetlands by water source came with format 21; older worlds keep humid_swamps
+                  format >= 21 ? num(o, "wetlands", d.wetlands()) : Settings.OLD_WETLANDS
                );
             }
 
@@ -194,9 +196,11 @@ final class WorldLock {
       o.addProperty("pole_distance", s.poleDistance());
       o.addProperty("american_share", s.americanShare());
       if (lock.format >= 2) {
-         o.addProperty("humid_swamps", s.humidSwamps());
-         o.addProperty("swamp_humidity", s.swampHumidity());
-         o.addProperty("swamp_max_height", s.swampMaxHeight());
+         if (lock.format < 21) {
+            o.addProperty("humid_swamps", s.humidSwamps());
+            o.addProperty("swamp_humidity", s.swampHumidity());
+            o.addProperty("swamp_max_height", s.swampMaxHeight());
+         }
          o.addProperty("snow_caps", s.snowCaps());
          o.addProperty("snow_cliff_steepness", s.snowCliffSteepness());
          if (lock.format >= 3) {
@@ -271,6 +275,9 @@ final class WorldLock {
          if (lock.format >= 20) {
             o.addProperty("coastal_moisture_reach", s.coastalMoistureReach());
             o.addProperty("coastal_biomes", s.coastalBiomes());
+         }
+         if (lock.format >= 21) {
+            o.addProperty("wetlands", s.wetlands());
          }
          if (lock.createLimestone) {
             o.addProperty("create_limestone", true);

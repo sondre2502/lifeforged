@@ -184,13 +184,19 @@ final class Shores {
       };
    }
 
+   /**
+    * How far mud flats look for dry land. This pass runs while the surface is built, when only the chunks next door have
+    * biomes; Minecraft blurs biome borders by a few blocks, so a reach over 13 could ask for a chunk beyond them.
+    */
+   private static final int DRY_REACH = 12;
+
    private static boolean wetAndWarm(GroundCover.Climate climate) {
       return climate == GroundCover.Climate.HUMID;
    }
 
    /**
     * Sea mud flats: only in warm, wet places whose sea floor is already muddy or soil (never sand, red sand or gravel),
-    * or in swamp and mangrove biomes, and never within 16 blocks of dry (desert-like) land. GroundCover's humid class
+    * or in swamp and mangrove biomes, and never within DRY_REACH blocks of dry (desert-like) land. GroundCover's humid class
     * follows Still Life's humidity, which is high along almost any coast, so it can't decide this alone.
     */
    private static boolean mudFlat(WorldGenLevel level, BlockState top, int x, int y, int z, GroundCover.Climate climate) {
@@ -206,8 +212,8 @@ final class Shores {
          return false;
       }
       for (int i = 0; i < 8; i++) {
-         int dx = (i == 0 || i == 1 || i == 7) ? 16 : (i == 3 || i == 4 || i == 5) ? -16 : 0;
-         int dz = (i == 1 || i == 2 || i == 3) ? 16 : (i == 5 || i == 6 || i == 7) ? -16 : 0;
+         int dx = (i == 0 || i == 1 || i == 7) ? DRY_REACH : (i == 3 || i == 4 || i == 5) ? -DRY_REACH : 0;
+         int dz = (i == 1 || i == 2 || i == 3) ? DRY_REACH : (i == 5 || i == 6 || i == 7) ? -DRY_REACH : 0;
          net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> b = level.getBiome(new BlockPos(x + dx, y, z + dz));
          if (!b.value().hasPrecipitation() || b.is(MountainSnow.DRY)) {
             return false;

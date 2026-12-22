@@ -34,6 +34,10 @@ public final class StillLifeClimateBridge {
    /** Still Life's beach entries: weirdness magnitude 0.05-0.08 and continentalness up to 0.02. */
    private static final double BEACH_W_MIN = 0.05;
    private static final double BEACH_W_MAX = 0.08;
+   /** Weirdness of wetlands on the shore: below the beach band. */
+   private static final double DELTA_W = 0.03;
+   /** Still Life's wetland biomes end at weirdness 0.267. */
+   private static final double WET_W_MAX = 0.26;
    private static final float BEACH_C_MAX = 0.02F;
    /** Inside Still Life's next weirdness band (0.08-0.267), clear of the beach band's edge. */
    private static final double ABOVE_BEACH_W = 0.09;
@@ -74,8 +78,8 @@ public final class StillLifeClimateBridge {
       {0.57F, 0.74F, -0.405F, -0.275F, 0.17F, 1.0F, -0.26666668F, 0.26666668F}
    };
    // flat ground for dry wetlands: at most FLAT_RELIEF blocks between the column and the ground 16 blocks away in 4 directions
-   private static final int[] FLAT_DX = {16, -16, 0, 0};
-   private static final int[] FLAT_DZ = {0, 0, 16, -16};
+   private static final int[] FLAT_DX = {1, -1, 0, 0};
+   private static final int[] FLAT_DZ = {0, 0, 1, -1};
    private static final double FLAT_RELIEF = 4.0;
    /** Salt lakes may sit this much higher than swamp_max_height (dry inland basins are often raised). */
    private static final double SALT_LAKE_EXTRA_HEIGHT = 25.0;
@@ -218,7 +222,8 @@ public final class StillLifeClimateBridge {
       );
       StillLifeClimateBridge.World made = new StillLifeClimateBridge.World(
          ctx, seed, lock, settings, variant, temperature, equatorZ, s.heights, s.edge, dryWetlands,
-         maskThreshold(settings.aspenSwamps()), maskThreshold(settings.saltLakes()), setWarpX, setWarpZ,
+         NormalNoise.create(new XoroshiroRandomSource(seed ^ 0x57E7_1A4D_57E7_1A4DL), -7, new double[]{1.0, 0.7, 0.5}),
+         Wetness.threshold(settings.wetlands()), maskThreshold(settings.aspenSwamps()), maskThreshold(settings.saltLakes()), setWarpX, setWarpZ,
          peakBig, peakMid, capDither, fromLitho(s.heights, YL_PEAKS), fromLitho(s.heights, YL_ALPINE),
          lowY, highY, alpThick, highMin, lowY + alpThick + highMin,
          Math.sqrt(settings.biomeSetRegionSize() / 100.0 * landArea), Math.sqrt(landArea), continentSpacing, landControlPoint,
@@ -369,6 +374,11 @@ public final class StillLifeClimateBridge {
          // the cell's values are read before the neighbour lookups below, which may reuse it
          final float cellHeight = cell.height;
          final float cellAlluvial = cell.alluvialWetland;
+         // format 21: whether this column's ground is low without FTF's uplift, and how wet it is (Wetness)
+         final boolean waterRules = w.settings.wetlands() >= 0.0;
+         final double cellLow = waterRules ? Wetness.low(cell, levels.unit) : 0.0;
+         final double cellWater = waterRules ? Wetness.source(cell, levels.unit) : 0.0;
+         final boolean riverside = waterRules && Wetness.riverside(cell);
          final float cellContinent = cell.continentId;
          final int cellContinentX = cell.continentX;
          final int cellContinentZ = cell.continentZ;
@@ -437,13 +447,23 @@ public final class StillLifeClimateBridge {
          // inland only (about 110+ blocks from the sea), so coasts keep their beaches
          double inland = lerp(w.edge, CONT, cellControl);
          float humidity = Climate.unquantizeCoord(humidityQ);
-         boolean humidSwamp = w.settings.humidSwamps()
+         boolean humidSwamp = false;
+         if (waterRules) {
+            // format 21: ground that gets water, by its score, on level ground below the mountain bands. River mouths and
+            // deltas may reach the shore; everything else stays inland of the beaches
+            humidSwamp = !submerged && !terrain.isWetland() && yBand <= YL_ALPINE
+               && (riverside || inland >= CONT[3])
+               && Wetness.score(cellWater, humidity, w.wetPatches.getValue(bx, 0.0, bz)) > w.wetThreshold
+               && relief(ctx, bx, bz, y, Wetness.RELIEF_REACH) <= Wetness.maxRelief(w.settings.wetlands(), cellAlluvial);
+         } else {
+            humidSwamp = w.settings.humidSwamps()
             && !submerged
             && !highland
             && !ocean
             && inland >= CONT[3]
             && yL <= w.settings.swampMaxHeight()
             && humidity >= w.settings.swampHumidity();
+         }
          // Dry wetlands: Still Life's aspen swamps and salt lakes need its wetland climate together with fairly dry air, which
          // the humid-swamp rule never gives. On American-set continents, inland FLAT low ground whose climate falls in one of
          // their niches gets the wetland climate in patches (a few hundred blocks across) of the configured share.
@@ -452,26 +472,30 @@ public final class StillLifeClimateBridge {
             float t = Climate.unquantizeCoord(temperature);
             float c = Climate.unquantizeCoord(continentalness);
             float wv = Climate.unquantizeCoord(weirdness);
-            boolean aspen = yL <= w.settings.swampMaxHeight() && inside(ASPEN_SWAMP, t, humidity, c, wv);
+            // format 21: low ground at any uplift; its band is the lowland's (below), so the niche is looked up there
+            boolean lowEnough = waterRules ? cellLow > 0.5 && yBand <= YL_ALPINE : yL <= w.settings.swampMaxHeight();
+            if (waterRules) {
+               wv = (float)Math.copySign(wetMagnitude(Math.abs(wv)), wv);
+            }
+            boolean aspen = lowEnough && inside(ASPEN_SWAMP, t, humidity, c, wv);
             boolean saltFlat = !aspen && w.settings.saltLakes() > 0.0 && inside(SALT_LAKE, t, humidity, c, wv)
-               && yL <= w.settings.swampMaxHeight() + SALT_LAKE_EXTRA_HEIGHT;
+               && (waterRules ? lowEnough : yL <= w.settings.swampMaxHeight() + SALT_LAKE_EXTRA_HEIGHT);
             double threshold = aspen ? w.aspenThreshold : saltFlat ? w.saltThreshold : Double.POSITIVE_INFINITY;
             if (threshold != Double.POSITIVE_INFINITY && w.dryWetlands.getValue(bx, 0.0, bz) > threshold) {
                // reads the neighbouring cells; `cell` may be reused by these lookups, so it is not used after this
-               double lo = y;
-               double hi = y;
-               for (int k = 0; k < 4; k++) {
-                  double ny = terrainHeight(ctx, bx + FLAT_DX[k], bz + FLAT_DZ[k]);
-                  lo = Math.min(lo, ny);
-                  hi = Math.max(hi, ny);
-               }
-
-               dryWetland = hi - lo <= (saltFlat ? w.settings.saltLakeMaxRelief() : FLAT_RELIEF);
+               dryWetland = relief(ctx, bx, bz, y, 16) <= (saltFlat ? w.settings.saltLakeMaxRelief() : FLAT_RELIEF);
             }
          }
 
          double wetland = terrain.isWetland() || humidSwamp || dryWetland ? 1.0 : 0.0;
          double erosion = group + 0.49 * clamp(aboveLowland * orogeny + 0.06 + wetland, -1.0, 1.0);
+         if (waterRules && wetland > 0.0) {
+            // Still Life's wetlands exist only in its lowest band: raised basins and valleys in the mountains get it too
+            erosion = group + 0.49;
+            float wv = Climate.unquantizeCoord(weirdness);
+            // on the shore the band beside the water, where Still Life has its mangroves
+            weirdness = Climate.quantizeCoord((float)Math.copySign(inland < BEACH_C_MAX ? DELTA_W : wetMagnitude(Math.abs(wv)), wv));
+         }
          // coastal_biomes (format 20): low coastal land past the beach takes the band above the beach band where that gives
          // one of Still Life's coast-only biomes (CoastalBiomes); wetlands keep theirs
          if (w.settings.coastalBiomes() && !ocean && !submerged && wetland == 0.0 && magnitude >= BEACH_W_MIN && magnitude < BEACH_W_MAX) {
@@ -528,6 +552,23 @@ public final class StillLifeClimateBridge {
       } else {
          return target;
       }
+   }
+
+   /** The weirdness of Still Life's wetland band nearest to this one: past the beach, below the hills. */
+   private static double wetMagnitude(double magnitude) {
+      return clamp(magnitude, BEACH_W_MAX + 0.01, WET_W_MAX);
+   }
+
+   /** Blocks between the highest and lowest ground of this column (height y) and those `reach` blocks away in four directions. */
+   private static double relief(GeneratorContext ctx, int bx, int bz, double y, int reach) {
+      double lo = y;
+      double hi = y;
+      for (int k = 0; k < 4; k++) {
+         double ny = terrainHeight(ctx, bx + reach * FLAT_DX[k], bz + reach * FLAT_DZ[k]);
+         lo = Math.min(lo, ny);
+         hi = Math.max(hi, ny);
+      }
+      return hi - lo;
    }
 
    private static boolean isSea(Cell cell, Levels levels) {
@@ -1419,6 +1460,12 @@ public final class StillLifeClimateBridge {
       final Cell cell = new Cell();
    }
 
+   /** FTF's 16 x 16 cells of a chunk (z * 16 + x) for a feature placed in it, or null when FTF has none ready. */
+   static Cell[] chunkCells(int chunkX, int chunkZ) {
+      StillLifeClimateBridge.World w = active;
+      return w == null ? null : w.ctx.filteredChunkCache.getFilteredChunk(chunkX, chunkZ);
+   }
+
    /**
     * FTF's terrain height (blocks) at x/z: its eroded height model, the cells the terrain is built from, the same from any
     * thread at any time. (FTF's shared cell cache answers with the eroded cell when that chunk's region happens to be cached
@@ -1761,6 +1808,8 @@ public final class StillLifeClimateBridge {
       double[] heights,
       double[] edge,
       NormalNoise dryWetlands,
+      NormalNoise wetPatches,
+      double wetThreshold,
       double aspenThreshold,
       double saltThreshold,
       NormalNoise setWarpX,
