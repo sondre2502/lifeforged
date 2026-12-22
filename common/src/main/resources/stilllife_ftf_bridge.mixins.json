@@ -14,9 +14,6 @@
     "ChunkStatusTasksMixin",
     "MultiPackResourceManagerMixin"
   ],
-  "client": [
-    "ClimateSettingsPageMixin"
-  ],
   "injectors": {
     "defaultRequire": 1
   }

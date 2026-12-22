@@ -21,7 +21,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 /**
  * The parsed fields of the terrain filter ({@link TerrainFilter}, placement modifier) and the terrain surface condition
  * ({@link TerrainCondition}): one JSON vocabulary, one codec, one evaluation. The field reference is in TerrainFilter's
- * javadoc and in docs/bridge.md ("Terrain data for datapacks").
+ * javadoc and in docs/datapacks.md.
  *
  * <p>Evaluation order: cheap tests first (the column's FTF cell, options), then the per-column facts kept per chunk and
  * thread ({@link TerrainFacts}: province, climate, talus), the per-chunk snow field ({@link SnowField}), the real ground's
@@ -115,19 +115,17 @@ final class TerrainSpec {
             max("max_temperature").forGetter(Ranges::maxTemperature),
             min("min_snow_line").forGetter(Ranges::minSnowLine),
             max("max_snow_line").forGetter(Ranges::maxSnowLine),
-            // Still Life's latitude temperature of the column (-1..1, not lowered by height), format 18 worlds only:
+            // Still Life's latitude temperature of the column (-1..1, not lowered by height):
             // spruce treeline features stay out of hot country, its own treeline bushes stay in it
             min("min_climate").forGetter(Ranges::minClimate),
             max("max_climate").forGetter(Ranges::maxClimate)
          ).apply(i, Ranges::new));
    }
 
-   record Forest(int edge, float clearings, float regionalMix, int mixSalt, float facingMaxSnowLine) {
+   record Forest(int edge, float clearings, float facingMaxSnowLine) {
       static final MapCodec<Forest> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.INT.optionalFieldOf("forest_edge", 0).forGetter(Forest::edge),
             Codec.FLOAT.optionalFieldOf("clearings", 0.0F).forGetter(Forest::clearings),
-            Codec.FLOAT.optionalFieldOf("regional_mix", 0.0F).forGetter(Forest::regionalMix),
-            Codec.INT.optionalFieldOf("mix_salt", 0).forGetter(Forest::mixSalt),
             // prefer_facing only below this snow-line distance (fading out over the 30 blocks above it)
             Codec.FLOAT.optionalFieldOf("facing_max_snow_line", POS).forGetter(Forest::facingMaxSnowLine)
          ).apply(i, Forest::new));
@@ -451,13 +449,8 @@ final class TerrainSpec {
       }
 
       if (r.minClimate != NEG || r.maxClimate != POS) {
-         if (StillLifeClimateBridge.snowCurve()) {
-            float climate = StillLifeClimateBridge.seaLevelTemperature(x, z);
-            if (!Float.isNaN(climate) && (climate < r.minClimate || climate > r.maxClimate)) {
-               return false;
-            }
-         } else if (r.minClimate != NEG) {
-            // features for hot country came with format 18: older worlds keep generating without them
+         float climate = StillLifeClimateBridge.seaLevelTemperature(x, z);
+         if (!Float.isNaN(climate) && (climate < r.minClimate || climate > r.maxClimate)) {
             return false;
          }
       }
@@ -497,22 +490,8 @@ final class TerrainSpec {
       if (f.edge > 0 && level != null && !ForestEdges.nearEdge(level, x, y, z, f.edge)) {
          return false;
       }
-      if ((f.clearings > 0.0F || f.regionalMix > 0.0F) && optionOn("forest_variety")) {
-         if (WorldLock.format() >= 20) {
-            // format 20: clearings of the share asked for (Clearings); regional_mix is ignored (it only ever thinned trees,
-            // by a fifth on average, and hardly changed which trees a forest is made of)
-            if (f.clearings > 0.0F && Clearings.at(seed, x, z, f.clearings)) {
-               return false;
-            }
-         } else {
-            // worlds made by 6.0.0 keep their clearings and regional mixes, so new chunks match the old ones
-            if (f.clearings > 0.0F && GroundCover.patch(seed, x, z, 171, 40.0F) > 1.0F - f.clearings) {
-               return false;
-            }
-            if (f.regionalMix > 0.0F && roll(random, seed, x, z, 4 + f.mixSalt) < f.regionalMix * GroundCover.patch(seed, x, z, 200 + f.mixSalt, 350.0F)) {
-               return false;
-            }
-         }
+      if (f.clearings > 0.0F && optionOn("forest_variety") && Clearings.at(seed, x, z, f.clearings)) {
+         return false;
       }
 
       // the new probability fields, after every old one
@@ -674,7 +653,7 @@ final class TerrainSpec {
    }
 
    /**
-    * requires_option "own_surface": in snow_curve worlds only where the biome keeps Still Life's own surface (tag
+    * requires_option "own_surface": with mountain_snow only where the biome keeps Still Life's own surface (tag
     * keeps_own_surface); everywhere in other worlds.
     */
    static final String OWN_SURFACE = "own_surface";
@@ -687,12 +666,12 @@ final class TerrainSpec {
          case "mountain_snow" -> MountainSnow.active(s);
          case "natural_snow_layers" -> NaturalSnow.active(s);
          case "forest_variety" -> BridgeConfig.enabled() && s.forestVariety();
-         // the snow-line curve (format 18 and later, mountain_snow on): mountain_snow decides snow ground there, so
+         // the same as mountain_snow (it once also depended on the world's age): mountain_snow decides snow ground, so
          // content that paints or erases snow across chunk borders gets a variant that leaves it alone
-         case "snow_curve" -> MountainSnow.active(s) && s.snowCurve();
+         case "snow_curve" -> MountainSnow.active(s);
          // its opposite, so content can be written for both ("no_snow_curve" / "!no_snow_curve") and bridges that do not
          // know the name (any name they don't know counts as on) keep only the first
-         case "no_snow_curve" -> !(MountainSnow.active(s) && s.snowCurve());
+         case "no_snow_curve" -> !MountainSnow.active(s);
          default -> true;
       };
    }
