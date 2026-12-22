@@ -22,7 +22,7 @@ shape of the land. This guide is for players and server owners. The technical de
 | NeoForge | required | 21.1 (tested 21.1.265) |
 | Java | required | 21 or newer |
 | FreeTerraForged | required | 1.0.0054 or newer |
-| Still Life FTF edition | required | 0.3.8-ftf, made from your own Still Life 0.3 download |
+| Still Life | required | the original 0.3 mod jar from Modrinth (`still-life-0.3.jar`) |
 | VanillaBackport | required | 1.2.2 or newer (tested 1.2.2) |
 | Platform | required (by VanillaBackport) | tested 1.4.2 |
 | Lifeforged | required | 6.0.0 (`stilllife_ftf_bridge-6.0.0-neoforge.jar`) |
@@ -30,21 +30,23 @@ shape of the land. This guide is for players and server owners. The technical de
 | Still Life Naturalized | optional (needs Nature's Spirit) | FTF build 1.3.2-ftf (ready-made, no patching) |
 | Create | optional | tested 6.0.10 |
 
-Do **not** install Lithosphere, MoreDensityFunctions or the normal Still Life jar. The 6.0 Fabric jar has only been
+Do **not** install Lithosphere or MoreDensityFunctions, even if a launcher offers them with Still Life. The 6.0 Fabric jar has only been
 tested on a dedicated server, not played on a client; it needs Fabric API, and Still Life Naturalized's FTF build is
 NeoForge only.
 
 ## 2. Install
 
-Still Life is All Rights Reserved, so this project cannot give you its files. You make the Still Life FTF edition from
-your own download, with Python 3.8 or newer:
+Still Life is All Rights Reserved, so this project cannot give you its files. You download the original, and Lifeforged
+adapts it in memory each time a world loads. The file itself is never changed.
 
-1. Download **Still Life 0.3 for Minecraft 1.21.1** (the mod jar) from Modrinth.
-2. Run `python3 still-life-patch/make_ftf_edition.py still_life-0.3-1.21.1.jar`. It writes
-   `still_life-0.3.8-ftf-1.21.1.jar`. Please don't upload it anywhere.
+1. Download the mod jar of **[Still Life 0.3](https://modrinth.com/datapack/still-life/version/0.3+mod)** from Modrinth.
+   It is listed for Minecraft 1.21.5-1.21.8, so a launcher set to 1.21.1 may hide it: download it from the website.
+2. Use it as it is. The log says `adapted the original Still Life in memory` when it worked. With another version the
+   world does not load, and the log says which version is needed. (A Still Life FTF edition jar, `-ftf`, made with the
+   older script still works; use one or the other.)
 3. Still Life Naturalized (optional): use its FTF build 1.3.2-ftf as it is. Older FTF builds lack the treeline and
    cliff rules (and 1.3.1 the Dappled Forest ground).
-4. Put FreeTerraForged, VanillaBackport, Platform, the Still Life FTF edition and Lifeforged in `mods` (on a dedicated
+4. Put FreeTerraForged, VanillaBackport, Platform, Still Life and Lifeforged in `mods` (on a dedicated
    server: the server's `mods`).
 5. Start the game once. Lifeforged writes `config/stilllife_ftf_bridge.properties`, with every setting explained.
 6. Create a **new** world with the **FreeTerraForged** world type. Any preset and world height work. Keep the preset's
@@ -245,5 +247,5 @@ about sea level down stays normal stone and deepslate.
   **Lithosphere**, whose climate layout Still Life follows. **VanillaBackport**.
 - Lifeforged: bridge 3.0.1 by Sondre; later versions, the patch scripts and these documents written by Claude (an AI
   made by Anthropic) for and with the repository owner, who directed and tested them in game.
-- The code here is MIT licensed ([`LICENSE`](../LICENSE)). Still Life is not, which is why you make the FTF edition
+- The code here is MIT licensed ([`LICENSE`](../LICENSE)). Still Life is not, which is why you download it
   yourself.

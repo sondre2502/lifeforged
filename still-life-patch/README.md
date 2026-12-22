@@ -1,5 +1,8 @@
 # Still Life FTF edition patch
 
+> Not needed to play: Lifeforged now does this in memory with the original Still Life 0.3. These scripts are kept as the
+> reference its patch is checked against (`tools/CheckStillLifePatch.java`).
+
 Turns **your own** Still Life 0.3 jar into the Still Life FTF edition 0.3.9-ftf, which the bridge expects.
 
 Still Life is All Rights Reserved: this folder contains no Still Life files, only scripts that edit the jar you downloaded,
