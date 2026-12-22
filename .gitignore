@@ -16,3 +16,4 @@ libs/*.txt
 .classpath
 .project
 .settings/
+__pycache__/

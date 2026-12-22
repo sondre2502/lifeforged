@@ -1,6 +1,7 @@
 package stilllife.ftfbridge;
 
 import com.mojang.serialization.Codec;
+import etcodehome.freeterraforged.world.worldgen.cell.Cell;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
@@ -43,6 +44,8 @@ final class WetlandPoolsFeature extends Feature<NoneFeatureConfiguration> {
    private static final double RIM = 0.0386;
    /** Noise above this: the middle of a bigger pool is two blocks deep. */
    private static final double DEEP = 0.45;
+   /** Added to the noise on a river floodplain (format 21): about 35% of the ground is pools elsewhere, about 55% there. */
+   private static final double FLOODPLAIN = 0.22;
    /** Water needs level ground this many blocks around it. */
    private static final int FLAT_R = 2;
    /** salt_lake_slope_pools: wide sheets only where the ground is level over this radius (a terrace at least 13 blocks wide). */
@@ -239,7 +242,7 @@ final class WetlandPoolsFeature extends Feature<NoneFeatureConfiguration> {
       double saltShare = WorldLock.activeSettings().saltLakeWater();
       double saltThreshold = saltShare > 0.0 ? n.saltThreshold(Math.min(0.95, saltShare * SALT_SHARE_GAIN)) : Double.POSITIVE_INFINITY;
       double poolThreshold = saltShare > 0.0 ? n.poolThreshold(Math.min(0.95, saltShare * SALT_SHARE_GAIN)) : Double.POSITIVE_INFINITY;
-      boolean slopePools = WorldLock.activeSettings().saltLakeSlopePools();
+      Cell[] cells = WorldLock.activeSettings().wetlands() >= 0.0 ? StillLifeClimateBridge.chunkCells(x0 >> 4, z0 >> 4) : null;
 
       for (int lz = 0; lz < 16; lz++) {
          for (int lx = 0; lx < 16; lx++) {
@@ -262,9 +265,9 @@ final class WetlandPoolsFeature extends Feature<NoneFeatureConfiguration> {
                   continue;
                }
 
-               // salt_lake_slope_pools: on terraced ground (not a wide level terrace) small round pools instead of sheets, which
+               // on terraced ground (not a wide level terrace) small round pools instead of sheets, which
                // would only lie in bands along each step there
-               boolean sheet = !slopePools || ground.wide(x, z);
+               boolean sheet = ground.wide(x, z);
                if (sheet ? n.salt(x, z) < saltThreshold || island(seed, x, z) : n.saltPools.getValue(x, 0.0, z) < poolThreshold) {
                   continue;
                }
@@ -287,7 +290,7 @@ final class WetlandPoolsFeature extends Feature<NoneFeatureConfiguration> {
                continue;
             }
 
-            double v = n.pool.getValue(x, 0.0, z);
+            double v = n.pool.getValue(x, 0.0, z) + (cells == null ? 0.0 : FLOODPLAIN * cells[lz * 16 + lx].alluvialWetland);
             if (v < RIM) {
                continue;
             }

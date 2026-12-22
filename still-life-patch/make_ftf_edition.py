@@ -3,7 +3,7 @@
 usage: python3 make_ftf_edition.py <still_life-0.3 jar> [output jar]
 
 Still Life is All Rights Reserved, so this repository does not contain it or its files; this script edits the jar you
-downloaded, on your own computer. It needs only Python 3.8+. What it changes, and why, is in docs/still-life-ftf-edition.md.
+downloaded, on your own computer. It needs only Python 3.8+. What it changes, and why, is in docs/how-it-works.md.
 
 Step 1 (the base FTF edition, 0.3-ftf): Still Life is built for Lithosphere's terrain. FreeTerraForged makes the terrain
 itself, so the parts of Still Life that shape terrain through Lithosphere are removed and its noise router points back at

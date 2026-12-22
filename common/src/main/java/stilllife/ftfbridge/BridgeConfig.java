@@ -38,6 +38,10 @@ final class BridgeConfig {
       }
 
       Settings d = Settings.DEFAULT;
+      String gone = Settings.removed(p::getProperty);
+      if (!gone.isEmpty()) {
+         StillLifeFtfBridge.LOG.warn("[{}] config: these options no longer exist and are ignored: {}", StillLifeFtfBridge.MOD_ID, gone);
+      }
       LIMITS.clear();
       enabled = bool(p, "enabled", true);
       LIMITS.put("latitude", "Default: " + (d.stillLifeLatitude() ? "still_life" : "ftf") + ". Allowed: still_life or ftf.");
@@ -52,23 +56,16 @@ final class BridgeConfig {
       };
       double pole = number(p, "pole_distance", d.poleDistance(), 1000.0, 1.0E7);
       double share = number(p, "american_share", d.americanShare(), 0.0, 1.0);
-      boolean swamps = bool(p, "humid_swamps", d.humidSwamps());
-      double swampHumidity = number(p, "swamp_humidity", d.swampHumidity(), -1.0, 1.0);
-      double swampMaxHeight = number(p, "swamp_max_height", d.swampMaxHeight(), 63.0, 400.0);
-      boolean snowCaps = bool(p, "snow_caps", d.snowCaps());
-      double snowCliff = number(p, "snow_cliff_steepness", d.snowCliffSteepness(), 0.0, 10.0);
+      // 6.1: `wetlands` replaces humid_swamps, swamp_humidity and swamp_max_height; a file with humid_swamps=false keeps
+      // its meaning (only FreeTerraForged's own river wetlands)
+      double wetlands = number(p, "wetlands", "false".equalsIgnoreCase(p.getProperty("humid_swamps", "").trim()) ? 0.0 : d.wetlands(), 0.0, 2.0);
       double aspen = number(p, "aspen_swamps", d.aspenSwamps(), 0.0, 2.0);
       double salt = number(p, "salt_lakes", d.saltLakes(), 0.0, 2.0);
       boolean pools = bool(p, "wetland_pools", d.wetlandPools());
       double upliftSmoothing = number(p, "uplift_smoothing", d.upliftSmoothing(), 0.0, 4000.0);
-      double wetlandMaxHeight = number(p, "wetland_max_height", d.wetlandMaxHeight(), 0.0, 2048.0);
-      boolean keepWetlandBiomes = bool(p, "keep_wetland_biomes", d.keepWetlandBiomes());
       double beachMaxHeight = number(p, "beach_max_height", d.beachMaxHeight(), 0.0, 256.0);
       double beachShallows = number(p, "beach_shallows", d.beachShallows(), 0.0, 32.0);
       double saltLakeWater = number(p, "salt_lake_water", d.saltLakeWater(), 0.0, 0.8);
-      double saltLakeMaxRelief = number(p, "salt_lake_max_relief", d.saltLakeMaxRelief(), 1.0, 16.0);
-      boolean saltLakeSlopePools = bool(p, "salt_lake_slope_pools", d.saltLakeSlopePools());
-      double biomeSetBlend = number(p, "biome_set_blend", d.biomeSetBlend(), 0.0, 2048.0);
       LIMITS.put("biome_sets", "Default: " + d.biomeSets() + ". Allowed: continents, cells, regions or halves.");
       String biomeSetsRaw = p.getProperty("biome_sets", d.biomeSets());
       String biomeSets = Settings.biomeSetsMode(biomeSetsRaw);
@@ -77,9 +74,7 @@ final class BridgeConfig {
       }
       double biomeSetRegionSize = number(p, "biome_set_region_size", d.biomeSetRegionSize(), 1.0, 100.0);
       double peakLineVariation = number(p, "peak_line_variation", d.peakLineVariation(), 0.0, 160.0);
-      double snowCapFade = number(p, "snow_cap_fade", d.snowCapFade(), 0.0, 64.0);
       double mountainCooling = number(p, "mountain_cooling", d.mountainCooling(), 0.0, 1.0);
-      boolean columnDepth = bool(p, "column_depth", d.columnDepth());
       boolean naturalSnow = bool(p, "natural_snow_layers", d.naturalSnowLayers());
       boolean groundCover = bool(p, "ground_cover", d.groundCover());
       boolean mountainSnow = bool(p, "mountain_snow", d.mountainSnow());
@@ -90,10 +85,6 @@ final class BridgeConfig {
          snowLineEquator = d.snowLineEquator();
          snowLineTundra = d.snowLineTundra();
       }
-      double paleGarden = number(p, "pale_garden", d.paleGarden(), 0.0, 2.0);
-      double dappledForest = number(p, "dappled_forest", d.dappledForest(), 0.0, 2.0);
-      double sulfurCaves = number(p, "sulfur_caves", d.sulfurCaves(), 0.0, 2.0);
-      boolean sulfurRock = bool(p, "sulfur_rock", d.sulfurRock());
       boolean shores = bool(p, "shores", d.shores());
       double coastalMoistureReach = number(p, "coastal_moisture_reach", d.coastalMoistureReach(), 0.0, 1300.0);
       boolean coastalBiomes = bool(p, "coastal_biomes", d.coastalBiomes());
@@ -101,11 +92,7 @@ final class BridgeConfig {
       LIMITS.put("rock_strata", "Default: " + d.rockStrata() + ". Allowed: off, bedded or deep.");
       String rockStrataRaw = p.getProperty("rock_strata", d.rockStrata());
       String rockStrata = Settings.rockStrataMode(rockStrataRaw);
-      if (rockStrata.equals(Settings.STRATA_REGIONAL)) {
-         // 6.0.0's "regional" (one rock per region, no layers) is gone for new worlds; worlds saved with it keep it
-         StillLifeFtfBridge.LOG.warn("[{}] config: rock_strata=regional no longer exists for new worlds; using bedded", StillLifeFtfBridge.MOD_ID);
-         rockStrata = Settings.STRATA_BEDDED;
-      } else if (!rockStrata.equals(rockStrataRaw.trim().toLowerCase(Locale.ROOT))) {
+      if (!rockStrata.equals(rockStrataRaw.trim().toLowerCase(Locale.ROOT))) {
          invalid("rock_strata", rockStrataRaw, "off, bedded or deep");
          rockStrata = d.rockStrata();
       }
@@ -117,12 +104,10 @@ final class BridgeConfig {
          invalid("cave_floor_guard", caveFloorGuardRaw, "exact, vanilla or off");
       }
       settings = new Settings(
-         stillLife, pole, share, swamps, swampHumidity, swampMaxHeight, snowCaps, snowCliff,
-         aspen, salt, pools, upliftSmoothing, wetlandMaxHeight, keepWetlandBiomes, beachMaxHeight, beachShallows, saltLakeWater,
-         saltLakeMaxRelief, saltLakeSlopePools, biomeSetBlend, peakLineVariation, snowCapFade, biomeSets, biomeSetRegionSize,
-         caveFloorGuard, columnDepth, mountainCooling, naturalSnow, groundCover, mountainSnow, d.snowLineClimate(), shores, forestVariety,
-         rockStrata, snowLineEquator, snowLineTundra, !stillLife, paleGarden, dappledForest, sulfurCaves, sulfurRock,
-         coastalMoistureReach, coastalBiomes
+         stillLife, pole, share, d.humidSwamps(), d.swampHumidity(), d.swampMaxHeight(), aspen, salt, pools, upliftSmoothing,
+         beachMaxHeight, beachShallows, saltLakeWater, peakLineVariation, biomeSets, biomeSetRegionSize, caveFloorGuard,
+         mountainCooling, naturalSnow, groundCover, mountainSnow, shores, forestVariety, rockStrata, snowLineEquator,
+         snowLineTundra, coastalMoistureReach, coastalBiomes, wetlands
       );
 
       String text = text(enabled, settings);
@@ -142,7 +127,7 @@ final class BridgeConfig {
 
    /**
     * The text of the properties file for these values: a short header, then the options in sections by topic (the same
-    * groups as the guide), fine-tuning last under "Advanced". Each option gets a short explanation, its "Default ...
+    * groups as the guide). Each option gets a short explanation, its "Default ...
     * Allowed ..." line (LIMITS, filled while reading) and its current value. Only the text: which keys are read, and how,
     * is load(); Properties is order-independent, so files written in any older order load the same.
     */
@@ -174,7 +159,7 @@ final class BridgeConfig {
       option(t, "biome_sets", s.biomeSets(), """
          How Still Life's two biome sets (American and Afro-Eurasian) are spread out.
            continents = one biome set per landmass (land joined by land bridges counts as one).
-           cells      = one biome set per FreeTerraForged continent cell (worlds made before 6.0).
+           cells      = one biome set per FreeTerraForged continent cell.
            regions    = irregular regions on every continent; use this if your preset makes one continent.
            halves     = every continent American in the west, Afro-Eurasian in the east.""");
       option(t, "american_share", plain(s.americanShare()), """
@@ -183,17 +168,6 @@ final class BridgeConfig {
       option(t, "biome_set_region_size", plain(s.biomeSetRegionSize()), """
          Only with biome_sets=regions: region size in percent of an average continent's land
          (25 = about four regions per continent).""");
-      option(t, "pale_garden", plain(s.paleGarden()), """
-         VanillaBackport's Pale Garden, in the most humid old temperate forests. 0 = off (the
-         default). 0.18 = the amount of Lifeforged 5.x, 1 = a full band, 2 = about double.""");
-      option(t, "dappled_forest", plain(s.dappledForest()), """
-         VanillaBackport's Dappled Forest, in the drier cool temperate forests, same scale. 0 = off
-         (the default), 0.5 = the 5.x amount. Its ground needs Still Life FTF edition 0.3.8-ftf.""");
-      option(t, "sulfur_caves", plain(s.sulfurCaves()), """
-         VanillaBackport's Sulfur Caves, in part of Still Life's barren caves, same scale. 0 = off
-         (the default), 0.5 = the 5.x amount. A biome switched off in VanillaBackport's own config
-         (vanillabackport-common.toml) stays off whatever this file says.""");
-
       option(t, "coastal_moisture_reach", plain(s.coastalMoistureReach()), """
          FreeTerraForged's Coastal Moisture Boost (climate page of the preset) wets all low land, however
          far from the sea. With this, Lifeforged applies it in full at the shore and fades it out over
@@ -208,10 +182,11 @@ final class BridgeConfig {
       section(t, "Mountains and snow", null);
       option(t, "snow_line_equator", s.snowLineEquator() == Settings.AUTO ? "auto" : plain(s.snowLineEquator()), """
          The snow line (the height above which snow lies all year) at the equator, as a Y level.
-         auto = worked out from this world's mountains and saved with it (Y 650 on tall presets).""");
+         auto = worked out from this world's mountains and saved with it (Y 820 with
+         FreeTerraForged's Tall Mountains).""");
       option(t, "snow_line_tundra", s.snowLineTundra() == Settings.AUTO ? "auto" : plain(s.snowLineTundra()), """
          The snow line at the warm edge of the tundra, as a Y level; not above snow_line_equator.
-         auto = worked out like snow_line_equator (Y 250 on tall presets).""");
+         auto = worked out like snow_line_equator (Y 304 with Tall Mountains).""");
       option(t, "mountain_snow", s.mountainSnow(), """
          true = snow lies where weather would put it: in gullies, hollows and shade, not on cliffs.
          false = Still Life's solid white snowy peaks. Needs the preset's Erosion Decorator, or else
@@ -238,11 +213,8 @@ final class BridgeConfig {
            deep   = the same rocks through the whole land, also underground (the default). Costs
                     about 5-17% more generation time, most of it in mountains; set bedded to save
                     that.
-         Both use the same rocks. Nature's Spirit adds kaolin, travertine and chert; Create adds its
-         limestone to the pale limestone regions.""");
-      option(t, "sulfur_rock", s.sulfurRock(), """
-         true = Sulfur Caves (sulfur_caves above 0) get their yellow sulfur and red cinnabar rock.
-         false = plain stone there.""");
+         Both use the same rocks. Painted deserts have bands of coloured terracotta. Nature's
+         Spirit adds kaolin, travertine and chert; Create adds its limestone to pale regions.""");
       option(t, "cave_floor_guard", s.caveFloorGuard(), """
          Where Still Life's surface blocks (snow, sand, mud) may go in caves.
            exact   = only on ground open to the sky or under water, never on cave floors.
@@ -263,54 +235,27 @@ final class BridgeConfig {
       option(t, "beach_shallows", plain(s.beachShallows()), """
          Sea up to this many blocks deep next to the shore is a beach biome. 0 = ocean up to the shore.""");
       option(t, "uplift_smoothing", plain(s.upliftSmoothing()), """
-         Only for presets with continent type UPLIFT: spreads FreeTerraForged's 40-100 block coastal
-         cliff over this many blocks as gentle terraces. 0 = keep the cliff.""");
-      option(t, "humid_swamps", s.humidSwamps(), """
-         true = very humid lowland away from the coast can become swamp, marsh or fen, not only the
-         small wetlands along rivers.""");
+         Where raised land meets the coast FreeTerraForged leaves a cliff of up to 40-100 blocks. This
+         turns it into a slope this many blocks long. 0 = keep the cliff.""");
+      option(t, "wetlands", plain(s.wetlands()), """
+         How common swamps, marshes, bogs and flooded grassland are on level ground: along rivers in
+         most climates, in low basins where the air is humid. 0 = only FreeTerraForged's own river
+         wetlands, 1 = normal, 2 = many.""");
       option(t, "wetland_pools", s.wetlandPools(), """
          true = shallow pools of water in swamps, bogs, fens and salt lakes at any height.""");
       option(t, "aspen_swamps", plain(s.aspenSwamps()), """
          How common aspen swamps are (American biome set): 0 = only in river wetlands, 1 = about a
          quarter of the cool, dry, flat land that suits them, 2 = about half.""");
       option(t, "salt_lakes", plain(s.saltLakes()), """
-         How common salt lakes are (American biome set, hot dry flat land), on the same scale.""");
+         How common salt lakes are (American biome set, hot dry flat land), on the same scale.
+         Above 0, FreeTerraForged's own lakes there are salt lakes too.""");
       option(t, "salt_lake_water", plain(s.saltLakeWater()), """
          Only with wetland_pools=true: share of a salt lake under a thin sheet of water. 0 = dry.""");
-      option(t, "wetland_max_height", plain(s.wetlandMaxHeight()), """
-         Wetlands leave ground more than this many blocks above their water alone, so they do not dig
-         pits into hills. 0 = FreeTerraForged's own wetlands.""");
 
-      section(t, "Advanced", """
-         Fine-tuning that most people never change.""");
+      section(t, "The whole mod", null);
       option(t, "enabled", enabled, """
          Turns the whole mod on or off (off: Still Life's biomes land in the wrong places). Not saved
          per world: it applies to every world from the next start.""");
-      option(t, "biome_set_blend", plain(s.biomeSetBlend()), """
-         Width in blocks of the ragged band where the two biome sets meet. 0 = a sharp line.""");
-      option(t, "column_depth", s.columnDepth(), """
-         true = Still Life's cave biomes reach from the surface down to bedrock in every column.
-         false = as in bridge 5.0-5.4 (the deepest cave biomes never appear).""");
-      option(t, "snow_caps", s.snowCaps(), """
-         true = FreeTerraForged's erosion does not turn mountain snow into stone; only cliffs lose it.""");
-      option(t, "snow_cliff_steepness", plain(s.snowCliffSteepness()), """
-         Only with snow_caps=true: how steep a slope must be to lose its snow. 0 = the preset's rock
-         steepness.""");
-      option(t, "snow_cap_fade", plain(s.snowCapFade()), """
-         Only with mountain_snow=false: the lowest this many blocks of a snowy peak have patchy snow.
-         0 = a hard edge.""");
-      option(t, "swamp_humidity", plain(s.swampHumidity()), """
-         Only with humid_swamps=true: how humid land must be to become swamp, -1 (dry) to 1 (wet).""");
-      option(t, "swamp_max_height", plain(s.swampMaxHeight()), """
-         Highest land for swamps and aspen swamps (salt lakes: 25 higher), on Still Life's height scale
-         (63 = sea level, 84 = the middle of all land).""");
-      option(t, "salt_lake_max_relief", plain(s.saltLakeMaxRelief()), """
-         Salt lakes only where the ground rises or falls by at most this many blocks over 32 blocks.""");
-      option(t, "salt_lake_slope_pools", s.saltLakeSlopePools(), """
-         Only with wetland_pools=true: small round pools on stepped salt lake ground (false: dry).""");
-      option(t, "keep_wetland_biomes", s.keepWetlandBiomes(), """
-         true = Still Life's wetland biomes keep their water instead of becoming FreeTerraForged's bog,
-         fen or marsh.""");
       t.setLength(t.length() - 1);
       return t.toString();
    }

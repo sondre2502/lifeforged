@@ -21,7 +21,7 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 /**
  * The parsed fields of the terrain filter ({@link TerrainFilter}, placement modifier) and the terrain surface condition
  * ({@link TerrainCondition}): one JSON vocabulary, one codec, one evaluation. The field reference is in TerrainFilter's
- * javadoc and in docs/bridge.md ("Terrain data for datapacks").
+ * javadoc and in docs/datapacks.md.
  *
  * <p>Evaluation order: cheap tests first (the column's FTF cell, options), then the per-column facts kept per chunk and
  * thread ({@link TerrainFacts}: province, climate, talus), the per-chunk snow field ({@link SnowField}), the real ground's
@@ -103,7 +103,8 @@ final class TerrainSpec {
    // ---------------------------------------------------------------- the fields (groups of at most 16)
 
    record Ranges(float minSlope, float maxSlope, float minSediment, float maxSediment, float minHollow, float maxHollow,
-                 float minTemperature, float maxTemperature, float minSnowLine, float maxSnowLine, float minClimate, float maxClimate) {
+                 float minTemperature, float maxTemperature, float minSnowLine, float maxSnowLine, float minClimate, float maxClimate,
+                 float minFloodplain, float maxFloodplain) {
       static final MapCodec<Ranges> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             min("min_slope").forGetter(Ranges::minSlope),
             max("max_slope").forGetter(Ranges::maxSlope),
@@ -115,19 +116,19 @@ final class TerrainSpec {
             max("max_temperature").forGetter(Ranges::maxTemperature),
             min("min_snow_line").forGetter(Ranges::minSnowLine),
             max("max_snow_line").forGetter(Ranges::maxSnowLine),
-            // Still Life's latitude temperature of the column (-1..1, not lowered by height), format 18 worlds only:
+            // Still Life's latitude temperature of the column (-1..1, not lowered by height):
             // spruce treeline features stay out of hot country, its own treeline bushes stay in it
             min("min_climate").forGetter(Ranges::minClimate),
-            max("max_climate").forGetter(Ranges::maxClimate)
+            max("max_climate").forGetter(Ranges::maxClimate),
+            min("min_floodplain").forGetter(Ranges::minFloodplain),
+            max("max_floodplain").forGetter(Ranges::maxFloodplain)
          ).apply(i, Ranges::new));
    }
 
-   record Forest(int edge, float clearings, float regionalMix, int mixSalt, float facingMaxSnowLine) {
+   record Forest(int edge, float clearings, float facingMaxSnowLine) {
       static final MapCodec<Forest> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.INT.optionalFieldOf("forest_edge", 0).forGetter(Forest::edge),
             Codec.FLOAT.optionalFieldOf("clearings", 0.0F).forGetter(Forest::clearings),
-            Codec.FLOAT.optionalFieldOf("regional_mix", 0.0F).forGetter(Forest::regionalMix),
-            Codec.INT.optionalFieldOf("mix_salt", 0).forGetter(Forest::mixSalt),
             // prefer_facing only below this snow-line distance (fading out over the 30 blocks above it)
             Codec.FLOAT.optionalFieldOf("facing_max_snow_line", POS).forGetter(Forest::facingMaxSnowLine)
          ).apply(i, Forest::new));
@@ -371,6 +372,14 @@ final class TerrainSpec {
       if (r.minSlope >= 0.45F && level != null && MountainSnow.deepSnow(level, x, z)) {
          return false;
       }
+      // and they stay off low river banks, whose few blocks of drop count as steep: those are soil, not cliffs
+      if (r.minSlope >= 0.45F && Wetness.softBank(cell, ctx.levels.unit)) {
+         return false;
+      }
+      // nor do they smear the bands of painted country, whose cliffs already show them
+      if (r.minSlope >= 0.45F && GroundCover.deepRocks() && PaintedCountry.at(Provinces.at(seed, x, z), seed)) {
+         return false;
+      }
       // snow_curve worlds: Still Life's snow disks only where its own surface is kept (keeps_own_surface: arctic and frozen
       // biomes); elsewhere mountain_snow decides the snow ground, and a disk reaching into a neighbouring chunk after
       // that chunk's snow pass (or before it) made the snow depend on the order chunks were generated in
@@ -381,6 +390,12 @@ final class TerrainSpec {
             return false;
          }
       }
+      if (r.minFloodplain != NEG || r.maxFloodplain != POS) {
+         float floodplain = Wetness.floodplain(cell);
+         if (floodplain < r.minFloodplain || floodplain > r.maxFloodplain) {
+            return false;
+         }
+      }
       float sediment = TerrainFilter.sediment(cell);
       if (sediment < r.minSediment || sediment > r.maxSediment) {
          return false;
@@ -388,7 +403,7 @@ final class TerrainSpec {
       if (!this.riverZones.isEmpty() && !this.riverZones.contains(TerrainFilter.riverZone(cell))) {
          return false;
       }
-      if (!this.terrainCategories.isEmpty() && !this.terrainCategories.contains(TerrainFilter.category(cell))) {
+      if (!this.terrainCategories.isEmpty() && !this.terrainCategories.contains(this.category(level, chunk, cell, x, y, z))) {
          return false;
       }
       if (this.maxAboveWater != Integer.MAX_VALUE) {
@@ -451,13 +466,8 @@ final class TerrainSpec {
       }
 
       if (r.minClimate != NEG || r.maxClimate != POS) {
-         if (StillLifeClimateBridge.snowCurve()) {
-            float climate = StillLifeClimateBridge.seaLevelTemperature(x, z);
-            if (!Float.isNaN(climate) && (climate < r.minClimate || climate > r.maxClimate)) {
-               return false;
-            }
-         } else if (r.minClimate != NEG) {
-            // features for hot country came with format 18: older worlds keep generating without them
+         float climate = StillLifeClimateBridge.seaLevelTemperature(x, z);
+         if (!Float.isNaN(climate) && (climate < r.minClimate || climate > r.maxClimate)) {
             return false;
          }
       }
@@ -497,22 +507,8 @@ final class TerrainSpec {
       if (f.edge > 0 && level != null && !ForestEdges.nearEdge(level, x, y, z, f.edge)) {
          return false;
       }
-      if ((f.clearings > 0.0F || f.regionalMix > 0.0F) && optionOn("forest_variety")) {
-         if (WorldLock.format() >= 20) {
-            // format 20: clearings of the share asked for (Clearings); regional_mix is ignored (it only ever thinned trees,
-            // by a fifth on average, and hardly changed which trees a forest is made of)
-            if (f.clearings > 0.0F && Clearings.at(seed, x, z, f.clearings)) {
-               return false;
-            }
-         } else {
-            // worlds made by 6.0.0 keep their clearings and regional mixes, so new chunks match the old ones
-            if (f.clearings > 0.0F && GroundCover.patch(seed, x, z, 171, 40.0F) > 1.0F - f.clearings) {
-               return false;
-            }
-            if (f.regionalMix > 0.0F && roll(random, seed, x, z, 4 + f.mixSalt) < f.regionalMix * GroundCover.patch(seed, x, z, 200 + f.mixSalt, 350.0F)) {
-               return false;
-            }
-         }
+      if (f.clearings > 0.0F && optionOn("forest_variety") && Clearings.at(seed, x, z, f.clearings)) {
+         return false;
       }
 
       // the new probability fields, after every old one
@@ -556,7 +552,7 @@ final class TerrainSpec {
             TerrainFacts.climate(k, cell, ctx.heightmap.levels(), chunk, x, z);
             GroundCover.Climate c = TerrainFacts.climateOf(k, x, z);
             boolean dryKaolin = (c == GroundCover.Climate.ARID || c == GroundCover.Climate.RED_ARID) && GroundCover.kaolinRock();
-            if ((this.suites & 1 << Strata.suite(p, seed, dryKaolin).ordinal()) == 0) {
+            if ((this.suites & 1 << (PaintedCountry.at(p, seed) ? Strata.Suite.PAINTED : Strata.suite(p, seed, dryKaolin)).ordinal()) == 0) {
                return false;
             }
          }
@@ -657,6 +653,16 @@ final class TerrainSpec {
       return probe.facts;
    }
 
+   /** The terrain category, with FTF's lakes in the salt lake biome as "salt_lake" (no reeds or lily pads there). */
+   private String category(WorldGenLevel level, ChunkAccess chunk, Cell cell, int x, int y, int z) {
+      String category = TerrainFilter.category(cell);
+      if (!category.equals("lake")) {
+         return category;
+      }
+      ChunkAccess c = chunk != null ? chunk : level.getChunk(x >> 4, z >> 4);
+      return c.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y - 1), QuartPos.fromBlock(z)).is(Shores.SALT_LAKE) ? "salt_lake" : category;
+   }
+
    private SnowField.Chunk snow(Probe probe, GeneratorContext ctx, long seed, int x, int z) {
       if (!probe.snowLooked) {
          probe.snowLooked = true;
@@ -674,7 +680,7 @@ final class TerrainSpec {
    }
 
    /**
-    * requires_option "own_surface": in snow_curve worlds only where the biome keeps Still Life's own surface (tag
+    * requires_option "own_surface": with mountain_snow only where the biome keeps Still Life's own surface (tag
     * keeps_own_surface); everywhere in other worlds.
     */
    static final String OWN_SURFACE = "own_surface";
@@ -687,12 +693,12 @@ final class TerrainSpec {
          case "mountain_snow" -> MountainSnow.active(s);
          case "natural_snow_layers" -> NaturalSnow.active(s);
          case "forest_variety" -> BridgeConfig.enabled() && s.forestVariety();
-         // the snow-line curve (format 18 and later, mountain_snow on): mountain_snow decides snow ground there, so
+         // the same as mountain_snow (it once also depended on the world's age): mountain_snow decides snow ground, so
          // content that paints or erases snow across chunk borders gets a variant that leaves it alone
-         case "snow_curve" -> MountainSnow.active(s) && s.snowCurve();
+         case "snow_curve" -> MountainSnow.active(s);
          // its opposite, so content can be written for both ("no_snow_curve" / "!no_snow_curve") and bridges that do not
          // know the name (any name they don't know counts as on) keep only the first
-         case "no_snow_curve" -> !(MountainSnow.active(s) && s.snowCurve());
+         case "no_snow_curve" -> !MountainSnow.active(s);
          default -> true;
       };
    }

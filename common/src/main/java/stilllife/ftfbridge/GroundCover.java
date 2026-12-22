@@ -64,7 +64,6 @@ final class GroundCover {
    private static final BlockState RED_SAND = Blocks.RED_SAND.defaultBlockState();
    private static final BlockState RED_SANDSTONE = Blocks.RED_SANDSTONE.defaultBlockState();
    private static final BlockState MUD = Blocks.MUD.defaultBlockState();
-   private static final BlockState GRASS = Blocks.GRASS_BLOCK.defaultBlockState();
    private static final BlockState DIRT = Blocks.DIRT.defaultBlockState();
 
    /** A weighted palette: entries picked by a 0..1 sample. A null entry keeps the existing top block. */
@@ -189,11 +188,7 @@ final class GroundCover {
             float steepness = cell.gradient + rand.compute(x, z, 1) * config.slopeModifier();
             TalusField bankField = field(level, chunk, config, levels, seed);
             if (bankField == null || !riverBank(bankField, cell, x, z, surfaceY)) {
-               if (StillLifeClimateBridge.snowCurve()) {
-                  highGround(level, chunk, config, levels, steepness, pos, x, z, surfaceY, seed, top);
-               } else if (steepness <= config.screeSteepness()) {
-                  screeField(level, chunk, config, levels, cell, pos, x, z, surfaceY, seed, top);
-               }
+               highGround(level, chunk, config, levels, steepness, pos, x, z, surfaceY, seed, top);
             }
          }
          return;
@@ -205,7 +200,7 @@ final class GroundCover {
       // FTF's own thresholds and noise (ScreeFeature.getMaterial), so rock lines and slopes stay where the preset puts them
       float height = cell.height + rand.compute(x, z, 0) * config.heightModifier();
       float steepness = cell.gradient + rand.compute(x, z, 1) * config.slopeModifier();
-      float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.globalContinentScale, cell.continentSizeModifier);
+      float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.upliftVerticalScale, cell.continentSizeModifier, levels);
       float base = levels.water + uplift;
       float rockThreshold = ColumnDecorator.sampleNoise(x, z, config.rockVar() / 255.0F, base + config.rockMin() / 255.0F);
       float dirtThreshold = ColumnDecorator.sampleNoise(x, z, config.dirtVar() / 255.0F, base + config.dirtMin() / 255.0F);
@@ -221,12 +216,8 @@ final class GroundCover {
       }
       if (steepness > config.rockSteepness() || height > rockThreshold) {
          // above the rock line but not a cliff: frost-shattered scree fields where it is high and cold enough
-         if (!sand && !snow && level != null && StillLifeClimateBridge.snowCurve() && steepness <= config.rockSteepness()
+         if (!sand && !snow && level != null && steepness <= config.rockSteepness()
             && highGround(level, chunk, config, levels, steepness, pos, x, z, surfaceY, seed, top)) {
-            return;
-         }
-         if (!sand && !snow && level != null && !StillLifeClimateBridge.snowCurve() && steepness <= config.screeSteepness()
-            && screeField(level, chunk, config, levels, cell, pos, x, z, surfaceY, seed, top)) {
             return;
          }
          if (!sand) {
@@ -314,7 +305,7 @@ final class GroundCover {
       }
       float height = cell.height + rand.compute(x, z, 0) * config.heightModifier();
       float steepness = cell.gradient + rand.compute(x, z, 1) * config.slopeModifier();
-      float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.globalContinentScale, cell.continentSizeModifier);
+      float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.upliftVerticalScale, cell.continentSizeModifier, levels);
       float rockThreshold = ColumnDecorator.sampleNoise(x, z, config.rockVar() / 255.0F, levels.water + uplift + config.rockMin() / 255.0F);
       if (riverBank(field, cell, x, z, levels.scale(cell.height))) {
          // river banks: no talus (FTF's own bare rock only)
@@ -562,7 +553,7 @@ final class GroundCover {
                   }
                   int i = f.index(wx, wz);
                   f.h[i] = cell.height * unit;
-                  float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.globalContinentScale, cell.continentSizeModifier);
+                  float uplift = ContinentalHydrology.getComplexWaterHeight(cell.waterTable, cell.upliftVerticalScale, cell.continentSizeModifier, levels);
                   f.rockLine[i] = ColumnDecorator.sampleNoise(wx, wz, rockVar, levels.water + uplift + rockMin) * unit;
                   f.riverWater[i] = cell.terrain != null && cell.terrain.isRiver() && !cell.terrain.isLake() && cell.riverWaterLevel > 0.0F
                      && cell.height < cell.riverWaterLevel ? cell.riverWaterLevel * unit : Float.NaN;
@@ -602,7 +593,10 @@ final class GroundCover {
             Extra e = Extra.get();
             // kaolin fines only in the clay rock regions themselves (the same rule as their bedrock)
             Strata.Suite suite = !sandTop && kaolinRegion(province) ? Strata.suite(province, seed, true) : null;
-            if (suite == Strata.Suite.KAOLIN_BUFF || suite == Strata.Suite.KAOLIN_OCHRE) {
+            if (!sandTop && PaintedCountry.at(province, seed)) {
+               // painted country: crumbled terracotta with gravel
+               m = v < 0.4F ? GRAVEL : rockState(v2 < 0.6F ? Strata.T_PLAIN : Strata.T_ORANGE);
+            } else if (suite == Strata.Suite.KAOLIN_BUFF || suite == Strata.Suite.KAOLIN_OCHRE) {
                // clay rock regions: crumbled kaolin with gravel
                m = v < 0.4F ? GRAVEL : rockState(v2 < 0.6F ? suite.main : suite.companion);
             } else {
@@ -612,11 +606,11 @@ final class GroundCover {
          case TalusField.MEDIUM -> {
             // broken pieces of the beds of the face above (the local bedrock suite at this height)
             BlockState rock = bedrock(chunk, pos, surfaceY);
-            Strata.Column col = column(seed, x, z, climate);
+            Strata.Column col = column(seed, x, z);
             if (rock != null && v < rockShare(family, top)) {
                // broken pieces of the face above: its rock_strata rock at this height, or the real rock under the column
                m = col != null && genericStone(rock)
-                  ? rockState(Strata.broken(Strata.rock(col, surfaceY + 2, 0.0F, 0.0F), v2 < wet * 0.5F))
+                  ? rockState(Strata.broken(DeepRock.rock(col, surfaceY + 2, 0.0F, 0.0F), v2 < wet * 0.5F))
                   : broken(rock, wet, v2);
             } else {
                m = medium(family, wet, v, v2);
@@ -624,10 +618,10 @@ final class GroundCover {
          }
          case TalusField.COARSE -> {
             BlockState rock = bedrock(chunk, pos, surfaceY);
-            Strata.Column col = column(seed, x, z, climate);
+            Strata.Column col = column(seed, x, z);
             if (rock != null && v < rockShare(family, top) + 0.1F) {
                if (col != null && genericStone(rock)) {
-                  int bed = Strata.rock(col, surfaceY + 2, 0.0F, 0.0F);
+                  int bed = DeepRock.rock(col, surfaceY + 2, 0.0F, 0.0F);
                   m = rockState(v2 < 0.3F ? Strata.broken(bed, v2 < wet * 0.15F) : bed);
                } else {
                   m = v2 < 0.3F ? broken(rock, wet, v2 / 0.3F) : rock;
@@ -672,7 +666,7 @@ final class GroundCover {
          }
          case TalusField.OUTCROP -> {
             BlockState rock = bedrock(chunk, pos, surfaceY);
-            Strata.Column col = column(seed, x, z, climate);
+            Strata.Column col = column(seed, x, z);
             if (rock != null && (col == null || !genericStone(rock))) {
                // the real rock under the column
                m = rock;
@@ -682,7 +676,7 @@ final class GroundCover {
             if (rock != null) {
                // the province's rock
                for (int dy = 0; dy < 2; dy++) {
-                  ColumnDecorator.replaceSolid(chunk, pos.setY(surfaceY - dy), rockState(Strata.rock(col, surfaceY - dy, wet, 0.5F)));
+                  ColumnDecorator.replaceSolid(chunk, pos.setY(surfaceY - dy), rockState(DeepRock.rock(col, surfaceY - dy, wet, 0.5F)));
                }
                pos.setY(surfaceY);
                return;
@@ -736,7 +730,7 @@ final class GroundCover {
       if (!soil(top) || top.is(Blocks.MOSS_BLOCK)) {
          return;
       }
-      Strata.Column col = column(seed, x, z, climate);
+      Strata.Column col = column(seed, x, z);
       if (col == null) {
          // rock_strata=off: risers stay as the world made them
          return;
@@ -765,7 +759,7 @@ final class GroundCover {
          BlockState state = chunk.getBlockState(pos.setY(y));
          if (state.is(Blocks.DIRT) || state.is(Blocks.COARSE_DIRT) || state.is(Blocks.ROOTED_DIRT) || state.is(Blocks.GRASS_BLOCK)
             || state.is(Blocks.PODZOL) || genericStone(state)) {
-            chunk.setBlockState(pos, rockState(Strata.rock(col, y, wet, 0.6F)), false);
+            chunk.setBlockState(pos, rockState(DeepRock.rock(col, y, wet, 0.6F)), false);
          }
       }
       pos.setY(surfaceY);
@@ -861,7 +855,7 @@ final class GroundCover {
    /**
     * The erosion pass's part of the alpine belt: only a soft-edged fringe of bare, wet ground (gravel, coarse dirt) around
     * snow patches in the 45 blocks below where the snowy peaks begin. The belt's ground mosaic and plants are Still Life's own
-    * features re-gated to the belt (data/stilllife_ftf_bridge, belt_*: docs/bridge.md section 15). True when this column was
+    * features re-gated to the belt (data/stilllife_ftf_bridge, belt_*: docs/datapacks.md). True when this column was
     * changed.
     */
    private static boolean alpine(
@@ -870,9 +864,6 @@ final class GroundCover {
    ) {
       if (!soil(top)) {
          return false;
-      }
-      if (LEGACY_BELT) {
-         return legacyAlpine(level, field, chunk, pos, x, z, surfaceY, seed, climate, steepness, dirtSteepness);
       }
       // the belt's ground is laid by Still Life's own disk and patch features, re-gated to the belt (data, belt_*); here
       // only what features cannot do: a fringe of bare, wet ground around snow patches instead of grass running into snow
@@ -892,50 +883,6 @@ final class GroundCover {
       ColumnDecorator.fillDownSolid(chunk, pos, surfaceY, surfaceY - 1, m);
       return true;
    }
-
-   /**
-    * Test switch for before/after comparisons on one build (-Dstilllife_ftf_bridge.legacyBelt=true): the 6.0 belt of
-    * coarse dirt, gravel and stone streaks (the 60 blocks below the line) instead of the snow-patch fringe.
-    */
-   private static final boolean LEGACY_BELT = Boolean.getBoolean("stilllife_ftf_bridge.legacyBelt");
-
-   private static boolean legacyAlpine(WorldGenLevel level, TalusField field, ChunkAccess chunk, BlockPos.MutableBlockPos pos, int x, int z,
-                                       int surfaceY, long seed, Climate climate, float steepness, float dirtSteepness) {
-      double d = StillLifeClimateBridge.capLineDistance(x, surfaceY, z);
-      if (Double.isNaN(d) || d >= 0.0 || d < -60.0) {
-         return false;
-      }
-      float p = (float)Math.pow((d + 60.0) / 60.0, 1.4) * 0.75F;
-      if (field.facesSouth()) {
-         p -= 0.15F;
-      }
-      if (field.hollow(x, z) > 0.3F) {
-         p -= 0.2F;
-      }
-      if (steepness > dirtSteepness) {
-         p += 0.15F;
-      }
-      if (MountainSnow.active(WorldLock.activeSettings()) && nearSnow(level, x, z, seed)) {
-         p += 0.45F;
-      }
-      if (field.streakB >= p) {
-         return false;
-      }
-      float a = field.streakA;
-      BlockState m = switch (climate) {
-         case HUMID -> a < 0.375F ? MOSS : a < 0.625F ? COARSE_DIRT : a < 0.75F ? GRAVEL : MOSSY_COBBLE;
-         case ARID, RED_ARID -> a < 0.4F ? GRAVEL : a < 0.8F ? COARSE_DIRT : STONE;
-         case COLD -> a < 0.375F ? COARSE_DIRT : a < 0.625F ? GRAVEL : a < 0.75F ? TUFF : a < 0.875F ? MOSS : STONE;
-         default -> a < 0.375F ? COARSE_DIRT : a < 0.625F ? MOSS : a < 0.875F ? GRAVEL : TUFF;
-      };
-      if (m == STONE || m == TUFF) {
-         BlockState rock = bedrock(chunk, pos, surfaceY);
-         m = rock != null ? rock : talusBlock(seed, x, z, climate, biomeTemperature(chunk, pos, surfaceY), CoverNoise.value(seed, x, z, 124, 3.0F));
-      }
-      ColumnDecorator.fillDownSolid(chunk, pos, surfaceY, surfaceY - 1, m);
-      return true;
-   }
-
 
    /** True when mountain_snow puts snow ground 2 blocks away in one of the four directions. */
    private static boolean nearSnow(WorldGenLevel level, int x, int z, long seed) {
@@ -1125,6 +1072,13 @@ final class GroundCover {
          this.createLimestone = net.minecraft.core.registries.BuiltInRegistries.BLOCK
             .getOptional(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("create", "limestone"))
             .map(net.minecraft.world.level.block.Block::defaultBlockState).orElse(null);
+         r[Strata.T_PLAIN] = Blocks.TERRACOTTA.defaultBlockState();
+         r[Strata.T_ORANGE] = Blocks.ORANGE_TERRACOTTA.defaultBlockState();
+         r[Strata.T_RED] = Blocks.RED_TERRACOTTA.defaultBlockState();
+         r[Strata.T_YELLOW] = Blocks.YELLOW_TERRACOTTA.defaultBlockState();
+         r[Strata.T_WHITE] = Blocks.WHITE_TERRACOTTA.defaultBlockState();
+         r[Strata.T_BROWN] = Blocks.BROWN_TERRACOTTA.defaultBlockState();
+         r[Strata.T_LIGHT_GRAY] = Blocks.LIGHT_GRAY_TERRACOTTA.defaultBlockState();
          r[Strata.C_LIMESTONE] = this.createLimestone != null ? this.createLimestone : DIORITE;
       }
 
@@ -1182,11 +1136,11 @@ final class GroundCover {
       if (!genericStone(underlying)) {
          return underlying;
       }
-      Strata.Column col = column(seed, x, z, Climate.TEMPERATE);
-      return col == null ? underlying : rockState(Strata.rock(col, y, 0.0F, 0.6F));
+      Strata.Column col = column(seed, x, z);
+      return col == null ? underlying : rockState(DeepRock.rock(col, y, 0.0F, 0.6F));
    }
 
-   /** This world's rock_strata (off, bedded or deep; regional in worlds saved with it); off unless ground_cover is on. */
+   /** This world's rock_strata (off, bedded or deep); off unless ground_cover is on. */
    static String rockStrata() {
       Settings s = WorldLock.activeSettings();
       return active(s) ? s.rockStrata() : Settings.STRATA_OFF;
@@ -1194,61 +1148,25 @@ final class GroundCover {
 
    private static final ThreadLocal<Strata.Column> COLUMN = ThreadLocal.withInitial(Strata.Column::new);
 
-   /**
-    * The rock column at x/z (its province's suite; dry climates may have kaolin clay rock when Nature's Spirit is
-    * installed), cached per thread; null with rock_strata=off.
-    */
-   private static Strata.Column column(long seed, int x, int z, Climate climate) {
-      String mode = rockStrata();
-      if (mode.equals(Settings.STRATA_OFF)) {
-         return null;
-      }
-      if (deepRocks()) {
-         return deepColumn(seed, x, z);
-      }
-      boolean bedding = mode.equals(Settings.STRATA_BEDDED);
-      // Create's limestone in limestone provinces, as rock_strata=deep has it (worlds made before it came: never)
-      boolean create = DeepRock.CREATE_ALLOWED && Extra.get().createLimestone != null && WorldLock.createLimestone();
-      int key = (bedding ? 1 : 0) | (create ? 8 : 0);
-      Strata.Column c = COLUMN.get();
-      if (!c.is(seed, x, z, key)) {
-         // the provinces sharing the column: their rocks interfinger across a ~150-block transition
-         Provinces.Blend blend = Provinces.blend(seed, x, z, Provinces.BLEND);
-         boolean[] kaolin = new boolean[blend.provinces().length];
-         for (int i = 0; i < kaolin.length; i++) {
-            kaolin[i] = kaolinRegion(blend.provinces()[i]);
-         }
-         c.set(seed, x, z, blend, bedding, kaolin, create, key);
-      }
-      return c;
-   }
-
    /** True with rock_strata=deep (and ground_cover): the regional rock also goes through the body of the land. */
    static boolean deep() {
       return rockStrata().equals(Settings.STRATA_DEEP);
    }
 
-   /**
-    * True when exposed rock comes from DeepRock's unit stacks: rock_strata=deep, and from format 20 also bedded, which is
-    * then deep's rock on bare ground only (the same rocks in the same places, without the pass through the body of the
-    * land). Bedded worlds made by 6.0.0 keep their own smaller set of rocks (Strata.rock), so new chunks match old ones.
-    */
+   /** True when bare rock comes from DeepRock's unit stacks: rock_strata deep or bedded (the same rocks in the same places). */
    static boolean deepRocks() {
-      String mode = rockStrata();
-      return mode.equals(Settings.STRATA_DEEP) || mode.equals(Settings.STRATA_BEDDED) && WorldLock.format() >= 20;
+      return !rockStrata().equals(Settings.STRATA_OFF);
    }
 
    /**
-    * rock_strata=deep (and bedded from format 20): the rock column at x/z (DeepRock: unit stacks, tilt by province), cached
-    * per thread; null when the world does not use DeepRock's rocks.
+    * The rock column at x/z (DeepRock: unit stacks, tilt by province), cached per thread; null with rock_strata=off.
     */
-   static Strata.Column deepColumn(long seed, int x, int z) {
+   static Strata.Column column(long seed, int x, int z) {
       if (!deepRocks()) {
          return null;
       }
-      int key = 1 | 4;
       Strata.Column c = COLUMN.get();
-      if (!c.is(seed, x, z, key)) {
+      if (!c.is(seed, x, z)) {
          WorldGenLevel level = LEVEL.get();
          if (level != null) {
             DeepRock.world(level.getSeaLevel(), level.getMaxBuildHeight());
@@ -1260,14 +1178,12 @@ final class GroundCover {
          int n = blend.provinces().length;
          boolean ns = DeepRock.NS_ALLOWED && Extra.get().kaolin != null;
          boolean create = DeepRock.CREATE_ALLOWED && Extra.get().createLimestone != null;
-         boolean[] kaolin = new boolean[n];
          int[] flags = new int[n];
          for (int i = 0; i < n; i++) {
             Provinces.Province p = blend.provinces()[i];
-            kaolin[i] = ns && kaolinRegion(p);
-            flags[i] = (kaolin[i] ? 1 : 0) | (ns ? 2 : 0) | (ns && drierHalf(p) ? 4 : 0) | (create ? 8 : 0);
+            flags[i] = (ns && kaolinRegion(p) ? 1 : 0) | (ns ? 2 : 0) | (ns && drierHalf(p) ? 4 : 0) | (create ? 8 : 0) | (PaintedCountry.at(p, seed) ? 16 : 0);
          }
-         c.set(seed, x, z, blend, true, kaolin, false, key);
+         c.set(seed, x, z);
          DeepRock.setup(c, seed, x, z, blend, flags);
       }
       return c;
@@ -1386,18 +1302,18 @@ final class GroundCover {
             break;
          }
       }
-      Strata.Column col = column(seed, x, z, climate);
+      Strata.Column col = column(seed, x, z);
       boolean beds = col != null && genericStone(material);
       for (int dy = 0; dy < depth; dy++) {
          int yy = y - dy;
-         ColumnDecorator.replaceSolid(chunk, pos.setY(yy), beds ? rockState(Strata.rock(col, yy, wet, joint)) : material);
+         ColumnDecorator.replaceSolid(chunk, pos.setY(yy), beds ? rockState(DeepRock.rock(col, yy, wet, joint)) : material);
       }
       if (col != null && field != null) {
          int face = Math.min(24, (int)Math.floor(field.h[field.index(x, z)] - field.lowestNeighbour(x, z)));
          for (int dy = depth; dy <= face; dy++) {
             int yy = y - dy;
             if (genericStone(chunk.getBlockState(pos.setY(yy)))) {
-               chunk.setBlockState(pos, rockState(Strata.rock(col, yy, wet, joint)), false);
+               chunk.setBlockState(pos, rockState(DeepRock.rock(col, yy, wet, joint)), false);
             }
          }
       }

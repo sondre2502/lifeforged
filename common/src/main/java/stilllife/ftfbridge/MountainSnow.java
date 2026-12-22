@@ -29,7 +29,6 @@ import net.minecraft.world.level.chunk.ChunkAccess;
  */
 final class MountainSnow {
    static final TagKey<Biome> DRY = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_dry"));
-   static final TagKey<Biome> WET = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_wet"));
 
    private MountainSnow() {
    }
@@ -51,7 +50,7 @@ final class MountainSnow {
    /**
     * climateSnow from its parts: Still Life's humidity, the regional variation (GroundCover.patch at salt 131, 1100 blocks)
     * and the latitude temperature (warm latitudes get less snow at the same height). Also used by the climate bridge for the
-    * format 18 band placement, which needs the snowiness where it builds a biome point.
+    * the band placement, which needs the snowiness where it builds a biome point.
     */
    static float snowiness(float humidity, float regionPatch, float lat) {
       float moist = Math.max(0.0F, Math.min(1.0F, 0.55F + 0.6F * humidity + 0.3F * (regionPatch - 0.5F)));
@@ -94,8 +93,6 @@ final class MountainSnow {
       return f.score(i, y) >= 0.0 && f.depth(i, y) >= SnowModel.FACE_BLOCK_DEPTH;
    }
 
-   /** Biomes whose snow ground belongs to the mountains (so the model may bare it), not to a cold lowland climate. */
-   static final TagKey<Biome> MOUNTAIN = TagKey.create(Registries.BIOME, ResourceLocation.fromNamespaceAndPath("c", "is_mountain"));
 
    /**
     * Glaciers and ice keep their snow whatever the model says: biomes whose name has a word "ice", "frozen" or
@@ -124,14 +121,6 @@ final class MountainSnow {
    /** Real-block face classes on which the bridge still works inside keeps_own_surface biomes: faces and cliffs. */
    static boolean steepRock(int face) {
       return face == SnowModel.FACE || face == SnowModel.CLIFF;
-   }
-
-   static boolean mountainBiome(Holder<Biome> biome) {
-      if (biome.is(MOUNTAIN)) {
-         return true;
-      }
-      String path = path(biome);
-      return word(path, "peak", true) || word(path, "alpine", false) || word(path, "glacier", true);
    }
 
    private static String path(Holder<Biome> biome) {
@@ -223,11 +212,9 @@ final class MountainSnow {
             }
             if (snow && !ground) {
                SnowCaps.bareRock(chunk, x, y, z);
-               if (StillLifeClimateBridge.snowCurve()) {
-                  // format 18: the bared ground gets the ground of bare high-mountain terrain (talus, scree fields), as
-                  // ground_cover lays it on rock the erosion pass saw (it never saw this column: it was snow then)
-                  GroundCover.coverBared(chunk, x, y, z);
-               }
+               // the bared ground gets the ground of bare high-mountain terrain (talus, scree fields), as ground_cover lays
+               // it on rock the erosion pass saw (it never saw this column: it was snow then)
+               GroundCover.coverBared(chunk, x, y, z);
                if (score < 0.0 || step == SnowModel.STEP_BARE) {
                   // no snow at all: FTF's snow pass clears the layer the game lays here (thin snow keeps it, and the
                   // layer pass sets its depth)
@@ -342,7 +329,7 @@ final class MountainSnow {
          || clayRock(top.getBlock()) || deepRock(top) && GroundCover.deepRocks();
    }
 
-   /** The other bare rocks of rock_strata deep and (format 20) bedded: smooth basalt, Create's limestone, Nature's Spirit's chert. */
+   /** The other bare rocks of rock_strata: smooth basalt, Create's limestone, Nature's Spirit's chert. */
    private static boolean deepRock(BlockState top) {
       if (top.is(Blocks.SMOOTH_BASALT)) {
          return true;

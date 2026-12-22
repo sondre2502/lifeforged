@@ -2,6 +2,8 @@ package stilllife.ftfbridge;
 
 import etcodehome.freeterraforged.world.worldgen.GeneratorContext;
 import etcodehome.freeterraforged.world.worldgen.cell.Cell;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.QuartPos;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
@@ -31,6 +33,9 @@ final class Shores {
    private static final BlockState ANDESITE = Blocks.ANDESITE.defaultBlockState();
    private static final BlockState MUD = Blocks.MUD.defaultBlockState();
    private static final BlockState CLAY = Blocks.CLAY.defaultBlockState();
+
+   private static final BlockState CALCITE = Blocks.CALCITE.defaultBlockState();
+   static final ResourceLocation SALT_LAKE = ResourceLocation.fromNamespaceAndPath("still_life", "salt_lake");
 
    private Shores() {
    }
@@ -64,6 +69,15 @@ final class Shores {
                continue;
             }
             Cell cell = FtfTerrain.cell(ctx, chunk, x, z);
+            if (chunk.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)).is(SALT_LAKE)) {
+               // salt lakes keep their white crust; the shallows of FTF's lakes get it too, with clay between
+               BlockState wet = chunk.getBlockState(pos.set(x, y + 4, z));
+               if (!wet.getFluidState().is(FluidTags.WATER) && chunk.getBlockState(pos.set(x, y + 1, z)).getFluidState().is(FluidTags.WATER)
+                  && GroundCover.patch(seed, x, z, 165, 6.0F) < 0.7F) {
+                  set(chunk, pos, y, CALCITE);
+               }
+               continue;
+            }
             float slope = cell.gradient;
             String category = TerrainFilter.category(cell);
             GroundCover.Climate climate = GroundCover.climate(chunk, pos, top, y);
@@ -184,13 +198,19 @@ final class Shores {
       };
    }
 
+   /**
+    * How far mud flats look for dry land. This pass runs while the surface is built, when only the chunks next door have
+    * biomes; Minecraft blurs biome borders by a few blocks, so a reach over 13 could ask for a chunk beyond them.
+    */
+   private static final int DRY_REACH = 12;
+
    private static boolean wetAndWarm(GroundCover.Climate climate) {
       return climate == GroundCover.Climate.HUMID;
    }
 
    /**
     * Sea mud flats: only in warm, wet places whose sea floor is already muddy or soil (never sand, red sand or gravel),
-    * or in swamp and mangrove biomes, and never within 16 blocks of dry (desert-like) land. GroundCover's humid class
+    * or in swamp and mangrove biomes, and never within DRY_REACH blocks of dry (desert-like) land. GroundCover's humid class
     * follows Still Life's humidity, which is high along almost any coast, so it can't decide this alone.
     */
    private static boolean mudFlat(WorldGenLevel level, BlockState top, int x, int y, int z, GroundCover.Climate climate) {
@@ -206,8 +226,8 @@ final class Shores {
          return false;
       }
       for (int i = 0; i < 8; i++) {
-         int dx = (i == 0 || i == 1 || i == 7) ? 16 : (i == 3 || i == 4 || i == 5) ? -16 : 0;
-         int dz = (i == 1 || i == 2 || i == 3) ? 16 : (i == 5 || i == 6 || i == 7) ? -16 : 0;
+         int dx = (i == 0 || i == 1 || i == 7) ? DRY_REACH : (i == 3 || i == 4 || i == 5) ? -DRY_REACH : 0;
+         int dz = (i == 1 || i == 2 || i == 3) ? DRY_REACH : (i == 5 || i == 6 || i == 7) ? -DRY_REACH : 0;
          net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> b = level.getBiome(new BlockPos(x + dx, y, z + dz));
          if (!b.value().hasPrecipitation() || b.is(MountainSnow.DRY)) {
             return false;
