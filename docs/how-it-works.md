@@ -1,10 +1,10 @@
 # How Lifeforged works
 
-What each system does, why it is needed, and which class does it. For players there is [`guide.md`](guide.md); the terrain
-data datapacks can use is in [`datapacks.md`](datapacks.md); what changed when is in [`CHANGELOG.md`](../CHANGELOG.md).
-Lifeforged's classes are in `common/src/main/java/stilllife/ftfbridge`; FTF is FreeTerraForged.
+What each system does, why it is needed, and which class does it. Players only need the [guide](guide.md); terrain data for
+datapacks has [its own page](datapacks.md). Classes are in `common/src/main/java/stilllife/ftfbridge`; FTF is FreeTerraForged.
 
 - [Basics](#basics)
+- [Adapting Still Life](#adapting-still-life)
 - [Climate translation](#climate-translation)
 - [Latitude and biome sets](#latitude-and-biome-sets)
 - [Coasts](#coasts)
@@ -14,6 +14,7 @@ Lifeforged's classes are in `common/src/main/java/stilllife/ftfbridge`; FTF is F
 - [Ground cover and rock](#ground-cover-and-rock)
 - [Shores, rivers and forests](#shores-rivers-and-forests)
 - [Cave floors](#cave-floors)
+- [Notes on FreeTerraForged](#notes-on-freeterraforged)
 
 ## Basics
 
@@ -33,6 +34,28 @@ missing. Every other hook is optional (`require = 0`): if FTF changes that code,
 **Generation order.** Results must not depend on which chunk comes first, so decisions are made from the seed, the position
 and FTF's terrain model, not from neighbouring chunks' blocks. Heights come from FTF's eroded height model
 (`filteredChunkCache`), never from `ctx.lookup`, which answers differently once a region is cached.
+
+## Adapting Still Life
+
+*Package `slpatch`, `mixin/MultiPackResourceManagerMixin`.*
+
+Still Life 0.3 is made for Lithosphere's terrain and for Minecraft 1.21.5. When the game puts its data packs together,
+Lifeforged changes Still Life's files in memory; the jar on disk stays as it is, and nothing of Still Life's is in this
+repository. An unknown Still Life version stops the world from loading, with a message. The changes:
+
+- Lithosphere's terrain functions and carvers are hidden, and the noise router is Minecraft's own again: FTF makes the
+  terrain. Deep Dark stays underground.
+- What 1.21.1 reads differently from 1.21.5 is converted (carvers, music, wolf variants).
+- **Ground** (`SurfaceEdits`): granite and diorite only where rock is exposed, snow patches also on rock, salt lakes, aspen
+  swamps and river beds at any height instead of only at sea level, river beds by water depth.
+- **Trees and plants** (`TerrainEdits`): Still Life's features get the [terrain filter](datapacks.md), so trees stay off
+  cliffs and fresh scree and end in a ragged treeline. The hidden obsidian monoliths are left out.
+- **Tags** (`TagEdits`): the 61 American biomes, which Still Life ships almost untagged, get the tags of their closest
+  tagged relative, so villages, temples and animal variants appear there.
+
+`still-life-patch/*.py` makes the same changes to a jar and is the reference: after changing either side,
+`tools/CheckStillLifePatch.java` compares them file by file. Still Life Naturalized carries its own copy of the ground rules,
+so its FTF build has to be made again when those change.
 
 ## Climate translation
 
@@ -249,3 +272,19 @@ pockets near the surface; `off` leaves Still Life's rules alone.
 
 ![cave floors](images/cave-floors.png)
 *A snowy peak and a desert in cross-section (dark = cave air). Left of each pair: off; right: `exact`.*
+
+## Notes on FreeTerraForged
+
+What Lifeforged relies on or works around, as of 1.0.0054. Read from FTF's source; numbers without a class are measured.
+
+- **Rivers and lakes** come from a drainage network (`cell/rivermap/voronoi`), with meanders, deltas, braided floodplains,
+  oxbow lakes and lake islands. `TerrainType.LAKE` is real lakes. `TerrainType.WETLAND` is only the back swamps of a
+  floodplain, slightly above the river's water.
+- **`Cell.alluvialWetland`** (0..1) covers a floodplain's whole valley floor and raises FTF's humidity there.
+  **`Cell.terrainProminence`** is a landform's own height, without uplift and before rivers.
+- **Uplift** is a smooth curve, a share of the height from the sea to the top of the world.
+- **Water columns round up**: a bed less than a whole block under the water surface is dry, so rivers and lakes have dry
+  strips exactly at water level.
+- **The erosion decorator** runs while the surface is built, when only the chunks next door have biomes.
+- **Cave biomes** are laid out in square cells of `undergroundBiomeSize`; only `undergroundBiomeCoverage` of the cells get
+  one, and none do near the surface.

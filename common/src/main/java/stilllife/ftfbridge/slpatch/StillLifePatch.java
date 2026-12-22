@@ -7,7 +7,7 @@ import java.util.Map;
 
 /**
  * Makes the original Still Life 0.3 (as downloaded from Modrinth) fit FreeTerraForged's terrain and Minecraft 1.21.1, in
- * memory. The edits are those of still-life-patch/*.py, which docs/still-life-ftf-edition.md explains; those scripts stay the
+ * memory. The edits are those of still-life-patch/*.py, which docs/how-it-works.md explains; those scripts stay the
  * reference, and tools/CheckStillLifePatch.java compares the two file by file.
  */
 public final class StillLifePatch {
