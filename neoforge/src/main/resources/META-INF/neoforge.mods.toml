@@ -37,7 +37,7 @@ side = "BOTH"
 [[dependencies.stilllife_ftf_bridge]]
 modId = "mr_still_life"
 type = "required"
-versionRange = "[0.3-ftf,)"
+versionRange = "[0.3,)"
 ordering = "NONE"
 side = "BOTH"
 

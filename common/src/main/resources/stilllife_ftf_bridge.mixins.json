@@ -11,7 +11,8 @@
     "TerrainBiomeRoleSelectionMixin",
     "UpliftContinentGeneratorMixin",
     "FastStrataSequenceRuleMixin",
-    "ChunkStatusTasksMixin"
+    "ChunkStatusTasksMixin",
+    "MultiPackResourceManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

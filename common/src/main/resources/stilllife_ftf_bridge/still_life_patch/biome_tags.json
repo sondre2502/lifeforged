@@ -1,0 +1,116 @@
+{
+ "analog": {
+  "aspen_parkland": "mixed_forest_steppe",
+  "aspen_prairie": "mixed_forest_steppe",
+  "aspen_swamp": "temperate_swamp",
+  "aspen_taiga": "cold_taiga",
+  "aspen_woodlands": "birch_forest",
+  "prairie": "mixed_forest_steppe",
+  "lush_prairie": "mixed_forest_steppe",
+  "wooded_prairie": "mixed_forest_steppe",
+  "prairie_lowlands": "mixed_forest_steppe",
+  "mixed_wood_plains": "mixed_forest_steppe",
+  "semiarid_prairie": "shrub_steppe",
+  "prairie_highlands": "wooded_highlands",
+  "flooded_prairie": "flooded_grasslands",
+  "marl_prairie": "flooded_grasslands",
+  "floodplain": "temperate_marsh",
+  "mixed_wood_forest": "temperate_mixed_forest",
+  "coniferous_woodlands": "pine_woods",
+  "pinelands": "pine_woods",
+  "humid_subtropical_woodlands": "warm_temperate_woodlands",
+  "temperate_rainforest": "temperate_mixed_forest",
+  "coastal_temperate_rainforest": "temperate_mixed_forest",
+  "sparse_temperate_rainforest": "temperate_forest",
+  "old_growth_coastal_temperate_rainforest": "old_growth_temperate_forest",
+  "temperate_rainforest_highlands": "wooded_highlands",
+  "temperate_rainforest_wetlands": "temperate_swamp",
+  "spruce_fir_forest": "evergreen_taiga",
+  "taiga_shield": "cold_taiga",
+  "scorched_taiga": "cold_taiga",
+  "boreal_fields": "cold_taiga_clearings",
+  "wooded_boreal_fields": "cold_taiga_clearings",
+  "snowy_taiga": "cold_taiga",
+  "snowy_taiga_clearings": "cold_taiga_clearings",
+  "muskeg": "bog",
+  "snowy_muskeg": "bog",
+  "bayou": "mediterranean_swamp",
+  "montane_meadows": "alpine_plains",
+  "blooming_montane_meadows": "alpine_heathlands",
+  "painted_peaks": "barren_peaks",
+  "snowy_painted_peaks": "snowy_barren_peaks",
+  "blooming_desert": "semiarid_desert",
+  "cacti_savanna": "wooded_semiarid_desert",
+  "tropical_scrubland": "wooded_semiarid_desert",
+  "yucca_scrubland": "xeric_shrubland",
+  "painted_xeric_shrubland": "xeric_shrubland",
+  "painted_arid_desert": "arid_desert",
+  "painted_basin": "arid_desert",
+  "salt_lake": "shrub_steppe",
+  "dry_warm_shrubland": "mediterranean_shrubland",
+  "warm_shrubland": "mediterranean_shrubland",
+  "tropical_broadleaf_forest": "tropical_rainforest",
+  "tropical_deciduous_rainforest": "monsoon_forest",
+  "old_growth_tropical_deciduous_rainforest": "old_growth_tropical_rainforest",
+  "flooded_tropical_deciduous_rainforest": "tropical_wetlands",
+  "tropical_thorn_forest": "tropical_dry_forest",
+  "tropical_thorn_clearings": "grassland_savanna",
+  "dry_temperate_beach": "mediterranean_beach",
+  "humid_temperate_beach": "temperate_beach",
+  "warm_temperate_beach": "temperate_beach",
+  "subtropical_beach": "tropical_beach",
+  "snowy_beach": "arctic_beach",
+  "mossy_caves": "glowing_caves",
+  "frozen_taiga": "cold_taiga",
+  "frozen_taiga_clearings": "cold_taiga_clearings",
+  "frozen_muskeg": "bog",
+  "frozen_tundra": "snowy_tundra",
+  "arctic_snowy_beach": "arctic_beach"
+ },
+ "not_copied": [
+  "c:is_rare",
+  "still_life:is_arctic",
+  "still_life:is_tundra"
+ ],
+ "extra": {
+  "snowy_taiga": [
+   "c:is_snowy"
+  ],
+  "snowy_taiga_clearings": [
+   "c:is_snowy"
+  ],
+  "snowy_muskeg": [
+   "c:is_snowy"
+  ],
+  "frozen_taiga": [
+   "c:is_snowy"
+  ],
+  "frozen_taiga_clearings": [
+   "c:is_snowy"
+  ],
+  "frozen_muskeg": [
+   "c:is_snowy"
+  ],
+  "painted_arid_desert": [
+   "minecraft:is_badlands",
+   "towns_and_towers:has_structure/village_badlands_pueblo",
+   "towns_and_towers:has_structure/pillager_outpost_badlands"
+  ],
+  "painted_basin": [
+   "minecraft:is_badlands",
+   "towns_and_towers:has_structure/village_badlands_pueblo",
+   "towns_and_towers:has_structure/pillager_outpost_badlands"
+  ],
+  "painted_xeric_shrubland": [
+   "minecraft:is_badlands",
+   "towns_and_towers:has_structure/village_wooded_badlands_tipi",
+   "towns_and_towers:has_structure/pillager_outpost_wooded_badlands"
+  ],
+  "painted_peaks": [
+   "minecraft:is_badlands"
+  ],
+  "snowy_painted_peaks": [
+   "minecraft:is_badlands"
+  ]
+ }
+}

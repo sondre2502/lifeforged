@@ -1,5 +1,10 @@
 # The Still Life FTF edition
 
+> Players no longer need to make this jar. Lifeforged makes the same changes to the original Still Life 0.3 in memory
+> (`common/src/main/java/stilllife/ftfbridge/slpatch/`), and also converts what Minecraft 1.21.1 reads differently from the
+> 1.21.5 the original is written for: the biomes' carvers and music, and the wolf variants. The scripts described here stay
+> as the reference. After changing either side, `tools/CheckStillLifePatch.java` compares them file by file.
+
 `still-life-patch/make_ftf_edition.py` turns the Still Life 0.3 jar (from Modrinth; one jar for NeoForge and Fabric) into
 `still_life-0.3.9-ftf`. Still Life is All Rights Reserved, so neither the original nor the result is in this repository;
 the script edits your own download on your own computer. Its output was checked against the 0.3.7-ftf jar used in
