@@ -323,6 +323,15 @@ public final class StillLifeClimateBridge {
     */
    private static final ThreadLocal<Boolean> QUICK_HEIGHTS = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
+   /**
+    * Quick heights for a search over far apart places (strongholds). Only in worlds from format 22: the search runs again
+    * at every start, and older worlds may already hold strongholds where the exact heights put them.
+    */
+   public static void quickSearch(boolean on) {
+      WorldLock.Lock lock = WorldLock.current();
+      QUICK_HEIGHTS.set(on && lock != null && lock.format >= 22);
+   }
+
    public static TargetPoint apply(Sampler sampler, TargetPoint target, int qx, int qy, int qz) {
       if (BridgeConfig.enabled() && ((Object)sampler) instanceof FTFClimateSampler ftf
          && ftf.climateQuerySemantics().policy() != ClimateQueryPolicy.WORLDGEN) {
@@ -663,6 +672,14 @@ public final class StillLifeClimateBridge {
       }
    }
 
+   /**
+    * FTF's land and sea without rivers and lakes. Those are solved for a whole region at a time, so asking for them at points
+    * spread over the world solved every region: more than a minute with a black biome preview, or a new world at 0%.
+    */
+   private static void landOnly(GeneratorContext ctx, Cell cell, int x, int z) {
+      ctx.heightmap.applyTerrain(cell.reset(), x, z);
+   }
+
    static double[] calibrateHeights(GeneratorContext ctx) {
       long t0 = System.currentTimeMillis();
       // The sampled square: 16,384 blocks each way from the origin, which is about ten continents of the preset the bands and
@@ -689,9 +706,8 @@ public final class StillLifeClimateBridge {
 
       for (int z = -half; z <= half; z += step) {
          for (int x = -half; x <= half; x += step) {
-            ctx.lookup.applyCell(cell.reset(), x, z, false, false);
-            Terrain t = cell.terrain;
-            if (!isSea(cell, levels) && !t.isRiver() && !t.isLake()) {
+            landOnly(ctx, cell, x, z);
+            if (!isSea(cell, levels)) {
                double y = cell.height * levels.terrainScaleFactor;
                if (!(y <= levels.waterY + 0.5)) {
                   samples[count++] = y;
