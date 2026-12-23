@@ -14,7 +14,7 @@ import net.minecraft.world.level.storage.LevelResource;
 /** The settings a world was created with, saved next to its level.dat. */
 final class WorldLock {
    static final String FILE_NAME = "stilllife_ftf_bridge.json";
-   private static final int FORMAT = 22;
+   private static final int FORMAT = 23;
    /** The oldest format whose worlds keep their rules (Lifeforged 6.0.1). */
    private static final int OLDEST_FORMAT = 20;
    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
