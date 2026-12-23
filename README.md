@@ -33,8 +33,8 @@ where it belongs, and the ground, rock, snow, water and plants follow the shape 
 Optional: Nature's Spirit, Create and Still Life Naturalized ([what they add](docs/guide.md#other-mods)).
 
 > [!WARNING]
-> Lifeforged changes world generation: **back up your worlds**. 6.1.0 has been tested on servers, on both loaders, but not
-> yet played in the game client.
+> Lifeforged changes world generation: **back up your worlds**. 6.1.1 has been tested on servers with both loaders and
+> briefly in the game on Fabric.
 
 ![Patchy snow above green slopes, in game](docs/images/snow-line-in-game.jpg)
 *Snow lies in the gullies; steep rock stays bare.*
@@ -55,6 +55,5 @@ The jars land in `neoforge/build/libs/` and `fabric/build/libs/`.
 Reserved and not included. **FreeTerraForged** by the FreeTerraForged team. **Lithosphere**, whose climate layout Still Life
 follows. **VanillaBackport**.
 
-Lifeforged began as Sondre's *Still Life x FreeTerraForged Bridge* 3.0.1. Later versions, including these documents, were
-**written by Claude, an AI made by Anthropic**, and directed and tested in game by the project's owners. The code is under
-the [MIT licence](LICENSE).
+Lifeforged began as Sondre's *Still Life x FreeTerraForged Bridge* 3.0.1. It is made with
+help from Claude Code. The code is under the [MIT licence](LICENSE).

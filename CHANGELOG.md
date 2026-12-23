@@ -2,6 +2,13 @@
 
 How each feature works: [`docs/how-it-works.md`](docs/how-it-works.md). Worlds keep the settings they were made with.
 
+## 6.1.1
+- The biome preview no longer stays black for a minute or more, and new worlds spend less time at 0%. Lifeforged measured the
+  land with all its rivers; it now measures it without them, in a few seconds.
+- Finding the places for strongholds in a new world is faster. Existing worlds keep their strongholds where they are.
+
+A new world still waits at 0% for a while: FreeTerraForged works out its rivers then.
+
 ## 6.1.0
 
 **Needs FreeTerraForged 1.0.0054 or newer. Start a new world:** FreeTerraForged's own terrain changed, so new chunks do not
