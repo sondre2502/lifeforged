@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Sondre (Still Life x FreeTerraForged Bridge 3.x)
+Copyright (c) 2026 Sondre (Still Life x FreeTerraForged Bridge 3.x, Lifeforged 6.x)
 Copyright (c) 2026 jhurdme (bridge 4.x, Still Life patch scripts, documentation)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -20,6 +20,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-This licence covers the code and documents in this repository only. Still Life (by Jayzet) is All Rights Reserved and is
-not included; the scripts in still-life-patch/ edit a copy you obtained yourself.

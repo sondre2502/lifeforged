@@ -56,4 +56,5 @@ The jars land in `neoforge/build/libs/` and `fabric/build/libs/`.
 Reserved and not included. **FreeTerraForged** by the FreeTerraForged team. **Lithosphere**, whose climate layout Still Life
 follows. **VanillaBackport**.
 
-Lifeforged began as Sondre's *Still Life x FreeTerraForged Bridge* 3.0.1. It is made with help from Claude Code. The code is under the [MIT licence](LICENSE).
+Lifeforged began as Sondre's *Still Life x FreeTerraForged Bridge* 3.0.1. It is made with help from Claude Code. The code and
+documents here are under the [MIT licence](LICENSE), which does not cover Still Life.
