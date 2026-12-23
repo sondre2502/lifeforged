@@ -2,6 +2,12 @@
 
 How each feature works: [`docs/how-it-works.md`](docs/how-it-works.md). Worlds keep the settings they were made with.
 
+## 6.1.2
+- **New land generates faster**, with the same biomes and terrain. Lifeforged worked out exact ground heights for distant places
+  that only cave and structure placement asks about, and repeated the climate of every column for each step of height.
+- In new worlds, structures at the edge of two biomes can differ from 6.1.1. Existing worlds are not affected.
+- `enabled=false` works with the original Still Life jar.
+
 ## 6.1.1
 - The biome preview no longer stays black for a minute or more, and new worlds spend less time at 0%. Lifeforged measured the
   land with all its rivers; it now measures it without them, in a few seconds.

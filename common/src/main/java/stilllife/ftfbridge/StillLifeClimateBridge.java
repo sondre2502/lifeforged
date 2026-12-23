@@ -332,6 +332,32 @@ public final class StillLifeClimateBridge {
       QUICK_HEIGHTS.set(on && lock != null && lock.format >= 22);
    }
 
+   /** True while a biome is asked for a place that is not being generated: terrainCell() then answers without erosion. */
+   private static final ThreadLocal<Boolean> RAW_HEIGHTS = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+   /**
+    * Biome questions about far places: for caves (the biomes of the 289 chunks around each new one) and structures. With
+    * exact heights every such place had its whole region eroded, which was most of Lifeforged's cost. The heights before
+    * erosion are always the same for a place, so the answer never depends on what was generated first.
+    */
+   public static <T> T withoutErosion(java.util.function.Supplier<T> question) {
+      if (RAW_HEIGHTS.get()) {
+         return question.get();
+      }
+      RAW_HEIGHTS.set(Boolean.TRUE);
+      try {
+         return question.get();
+      } finally {
+         RAW_HEIGHTS.set(Boolean.FALSE);
+      }
+   }
+
+   /** Structures in worlds from format 23: in older worlds the exact heights keep deciding, as where they already stand. */
+   public static boolean quickStructures() {
+      WorldLock.Lock lock = WorldLock.current();
+      return lock != null && lock.format >= 23;
+   }
+
    public static TargetPoint apply(Sampler sampler, TargetPoint target, int qx, int qy, int qz) {
       if (BridgeConfig.enabled() && ((Object)sampler) instanceof FTFClimateSampler ftf
          && ftf.climateQuerySemantics().policy() != ClimateQueryPolicy.WORLDGEN) {
@@ -396,10 +422,11 @@ public final class StillLifeClimateBridge {
             snowHumidity = (float)clamp(asked + w.coastalMoisture.snow(ftfMoisture, cellHeight, cellAlluvial, seaDistance) - ftfMoisture, -1.0, 1.0);
          }
          // peak_line_variation: the high-mountain bands start at a wandering height instead of a level line
+         final Column column = COLUMNS.get()[(qx & 15) << 4 | qz & 15].at(w, qx, qz, bx, bz);
          long temperature = target.temperature();
          double tLat = Double.NaN;
          if (w.settings.stillLifeLatitude()) {
-            tLat = 0.2 * w.temperature.getValue(bx * 1.1, 0.0, bz * 1.1) + 1.0 - 2.0 * Math.abs(bz + w.equatorZ) / w.settings.poleDistance();
+            tLat = column.latitude;
             temperature = Climate.quantizeCoord((float)tLat);
          }
          if (!w.settings.stillLifeLatitude()) {
@@ -431,8 +458,8 @@ public final class StillLifeClimateBridge {
             // shallow sea along the shore: beach biome, as in Still Life's own worlds (sand or gravel floor)
             magnitude = SHORE_W;
          }
-         long weirdness = Climate.quantizeCoord((float)(w.variant.getValue(bx, 0.0, bz) >= 0.0 ? magnitude : -magnitude));
-         double group = biomeSetGroup(w, ctx, cellContinent, cellContinentX, cellContinentZ, bx, bz);
+         long weirdness = Climate.quantizeCoord((float)(column.positive ? magnitude : -magnitude));
+         double group = column.group(w, ctx, cellContinent, cellContinentX, cellContinentZ, bx, bz);
          double topo = (yL - 136.16) / 144.0;
          double aboveLowland = topo > -0.3 ? 1.0 : 0.0;
          boolean highland = terrain.getDelegate() == TerrainCategory.HIGHLAND;
@@ -539,6 +566,54 @@ public final class StillLifeClimateBridge {
          return target;
       }
    }
+
+   /**
+    * What apply0 needs of a biome column that does not depend on height. A chunk asks for every column once per 4 blocks of
+    * height, about 190 times.
+    */
+   private static final class Column {
+      private Object world;
+      private int qx;
+      private int qz;
+      double latitude;
+      boolean positive;
+      private boolean grouped;
+      private float own;
+      private int ownX;
+      private int ownZ;
+      private double group;
+
+      Column at(StillLifeClimateBridge.World w, int qx, int qz, int bx, int bz) {
+         if (this.world != w || this.qx != qx || this.qz != qz) {
+            this.world = w;
+            this.qx = qx;
+            this.qz = qz;
+            this.latitude = w.settings.stillLifeLatitude()
+               ? 0.2 * w.temperature.getValue(bx * 1.1, 0.0, bz * 1.1) + 1.0 - 2.0 * Math.abs(bz + w.equatorZ) / w.settings.poleDistance()
+               : Double.NaN;
+            this.positive = w.variant.getValue(bx, 0.0, bz) >= 0.0;
+            this.grouped = false;
+         }
+         return this;
+      }
+
+      double group(StillLifeClimateBridge.World w, GeneratorContext ctx, float own, int ownX, int ownZ, int bx, int bz) {
+         if (!this.grouped || this.own != own || this.ownX != ownX || this.ownZ != ownZ) {
+            this.group = biomeSetGroup(w, ctx, own, ownX, ownZ, bx, bz);
+            this.own = own;
+            this.ownX = ownX;
+            this.ownZ = ownZ;
+            this.grouped = true;
+         }
+         return this.group;
+      }
+   }
+
+   private static final ThreadLocal<Column[]> COLUMNS = ThreadLocal.withInitial(() -> {
+      Column[] c = new Column[256];
+      java.util.Arrays.setAll(c, i -> new Column());
+      return c;
+   });
 
    /** The weirdness of Still Life's wetland band nearest to this one: past the beach, below the hills. */
    private static double wetMagnitude(double magnitude) {
@@ -1260,7 +1335,7 @@ public final class StillLifeClimateBridge {
          return 0.0;
       }
 
-      ShiftCache c = SHIFT_CACHE.get();
+      ShiftCache c = (RAW_HEIGHTS.get() ? RAW_SHIFT_CACHE : SHIFT_CACHE).get();
       int slot = (qx * 31 + qz) & (ShiftCache.SIZE - 1);
       if (c.world[slot] == w && c.qx[slot] == qx && c.qz[slot] == qz) {
          return c.value[slot];
@@ -1291,6 +1366,7 @@ public final class StillLifeClimateBridge {
    private static final int[] RELIEF_DX = {24, -24, 0, 0};
    private static final int[] RELIEF_DZ = {0, 0, 24, -24};
    private static final ThreadLocal<ShiftCache> SHIFT_CACHE = ThreadLocal.withInitial(ShiftCache::new);
+   private static final ThreadLocal<ShiftCache> RAW_SHIFT_CACHE = ThreadLocal.withInitial(ShiftCache::new);
 
    private static final class ShiftCache {
       static final int SIZE = 256;
@@ -1474,6 +1550,11 @@ public final class StillLifeClimateBridge {
    private static Cell terrainCell(GeneratorContext ctx, int x, int z) {
       if (QUICK_HEIGHTS.get()) {
          return CellSampler.getCachedOrLookup(ctx.lookup, x, z, false);
+      }
+      if (RAW_HEIGHTS.get()) {
+         Cell raw = CLIMATE_CACHE.get().cell.reset();
+         ctx.heightmap.apply(raw, x, z, false);
+         return raw;
       }
       Cell[] cells = ctx.filteredChunkCache.getFilteredChunk(x >> 4, z >> 4);
       if (cells != null) {

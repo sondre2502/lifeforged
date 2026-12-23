@@ -13,7 +13,9 @@
     "FastStrataSequenceRuleMixin",
     "ChunkStatusTasksMixin",
     "MultiPackResourceManagerMixin",
-    "UnifiedBiomeSourceMixin"
+    "UnifiedBiomeSourceMixin",
+    "ChunkAccessMixin",
+    "StructureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

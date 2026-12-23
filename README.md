@@ -34,8 +34,8 @@ where it belongs, and the ground, rock, snow, water and plants follow the shape 
 Optional: Nature's Spirit, Create and Still Life Naturalized ([what they add](docs/guide.md#other-mods)).
 
 > [!WARNING]
-> Lifeforged changes world generation: **back up your worlds**. 6.1.1 has been tested on servers with both loaders and
-> briefly in the game on Fabric.
+> Lifeforged changes world generation: **back up your worlds**. 6.1.2 has been tested on servers with both loaders, 6.1.1
+> also briefly in the game on Fabric.
 
 ![Patchy snow above green slopes, in game](docs/images/snow-line-in-game.jpg)
 *Snow lies in the gullies; steep rock stays bare.*

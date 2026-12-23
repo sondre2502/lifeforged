@@ -16,12 +16,12 @@ abstract class UnifiedBiomeSourceMixin {
    /** The body of resolveHorizontal's parallel loop, whatever number the compiler gave it. */
    private static final String SEARCH = "name=/^lambda\\$resolveHorizontal\\$\\d+$/";
 
-   @Inject(method = SEARCH, at = @At("HEAD"), remap = false, require = 1)
+   @Inject(method = SEARCH, at = @At("HEAD"), remap = false, require = 0)
    private static void stilllife$quickSearch(CallbackInfo ci) {
       StillLifeClimateBridge.quickSearch(true);
    }
 
-   @Inject(method = SEARCH, at = @At("RETURN"), remap = false, require = 1)
+   @Inject(method = SEARCH, at = @At("RETURN"), remap = false, require = 0)
    private static void stilllife$exactAgain(CallbackInfo ci) {
       StillLifeClimateBridge.quickSearch(false);
    }

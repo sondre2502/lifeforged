@@ -24,9 +24,10 @@ conditions and the `terrain` placement filter, adds the features to their biomes
 Fabric: `BiomeModifications`) and opens and closes the world's settings.
 
 **Settings are saved per world** (`WorldLock`, `<world>/stilllife_ftf_bridge.json`), because a world whose settings change
-halfway generates chunks that don't match. Its `format` number tells which rules the world uses. Format 22 is current;
-format 21 (6.1.0) places strongholds with exact terrain heights, which is slower; format 20 (Lifeforged 6.0.1-6.0.3) keeps its old wetland rule. Older worlds are read as new ones, with a warning, and
-their old file is kept as `stilllife_ftf_bridge.json.old`.
+halfway generates chunks that don't match. Its `format` number tells which rules the world uses. Format 23 is current.
+Older formats keep their rules: 22 (6.1.1) checks structures with exact terrain heights, 21 (6.1.0) also strongholds, both
+slower; 20 (6.0.1-6.0.3) has the old wetland rule. Worlds older than that are read as new ones, with a warning, and their
+old file is kept as `stilllife_ftf_bridge.json.old`.
 
 **Hooks into FTF.** The essential members are checked at start-up (`FtfCompat`), with a readable message when one is
 missing. Every other hook is optional (`require = 0`): if FTF changes that code, the feature switches itself off.
