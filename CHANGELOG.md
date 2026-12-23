@@ -25,8 +25,6 @@ match old ones.
 - Gravel, mud and reeds were missing in some chunks near humid coasts ("shores failed" in the log).
 - Shores and floodplains keep the right climate next to FreeTerraForged's own changes there.
 
-- Nature's Spirit's own biomes no longer appear among Still Life's. With Still Life Naturalized they stopped new worlds from
-  generating ("Feature order cycle found").
 
 **Removed**
 - VanillaBackport's Pale Garden, Dappled Forest and Sulfur Caves, and `sulfur_rock`. They were off by default. The mod itself
