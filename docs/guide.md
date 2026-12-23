@@ -66,7 +66,7 @@ nothing.
   it. To change a world, edit that file and restart: only chunks generated afterwards change.
 - **Coming from FreeTerraForged before 1.0.0054, start a new world.** Its terrain changed so much that new chunks don't
   match old ones.
-- Worlds made with Lifeforged 6.0.1 to 6.0.3 keep their settings. Older ones open, but new chunks are generated as in a new
+- Worlds made with Lifeforged 6.0.1 or newer keep their settings. Older ones open, but new chunks are generated as in a new
   world; their old settings are kept in `stilllife_ftf_bridge.json.old`.
 - Settings that no longer exist are dropped from the config, with a line in the log.
 
@@ -82,6 +82,11 @@ nothing.
 | C2ME, Lithium, ModernFix, FerriteCore | No known problems. |
 
 ## Problems
+
+### A new world sits at 0%, or the preview is black at first
+
+Wait a minute or two: FreeTerraForged is working out the rivers, and the first time takes longest. With Lifeforged 6.1.0 it
+took much longer; use 6.1.1 or newer.
 
 ### Mountains are cut off flat
 
@@ -103,5 +108,5 @@ Turn on the preset's *Erosion Decorator*, and check `ground_cover`, `mountain_sn
 
 ### Reporting something else
 
-Include the coordinates, a screenshot, your mod versions, your preset, the world's `stilllife_ftf_bridge.json` and
+[Open an issue](https://github.com/sondre2502/lifeforged_sondre/issues) with the coordinates, a screenshot, your mod versions, your preset, the world's `stilllife_ftf_bridge.json` and
 `logs/latest.log` (Lifeforged's lines start with `[stilllife_ftf_bridge]`).

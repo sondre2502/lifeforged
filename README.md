@@ -23,7 +23,8 @@ where it belongs, and the ground, rock, snow, water and plants follow the shape 
 | Still Life | the mod jar of [version 0.3](https://modrinth.com/datapack/still-life/version/0.3+mod) |
 | VanillaBackport, Platform | 1.2.2 or newer; any version that works with it |
 
-1. Download Lifeforged for your loader from [Releases](../../releases). Put it and all of the above in `mods` (on a server, the server's `mods`).
+1. Download Lifeforged for your loader from [Releases](../../releases). Put it and all of the above in `mods` (on a
+   server, the server's `mods`).
 2. Use Still Life exactly as you download it. Modrinth lists it for Minecraft 1.21.5-1.21.8; that is right, Lifeforged
    adapts it in memory and never changes the file.
 3. Do **not** install Lithosphere or MoreDensityFunctions, even if a launcher offers them with Still Life.
@@ -55,5 +56,4 @@ The jars land in `neoforge/build/libs/` and `fabric/build/libs/`.
 Reserved and not included. **FreeTerraForged** by the FreeTerraForged team. **Lithosphere**, whose climate layout Still Life
 follows. **VanillaBackport**.
 
-Lifeforged began as Sondre's *Still Life x FreeTerraForged Bridge* 3.0.1. It is made with
-help from Claude Code. The code is under the [MIT licence](LICENSE).
+Lifeforged began as Sondre's *Still Life x FreeTerraForged Bridge* 3.0.1. It is made with help from Claude Code. The code is under the [MIT licence](LICENSE).
