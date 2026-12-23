@@ -74,23 +74,12 @@ nothing.
 
 | Mod | What changes |
 |---|---|
-| Nature's Spirit | Clay rock (kaolin) in about half of the dry mountain regions, travertine and chert, and more alpine plants. Its own biomes are kept out of the world. |
+| Nature's Spirit | Clay rock (kaolin) in about half of the dry mountain regions, travertine and chert, and more alpine plants. With Lithostitched it also adds its own biomes among Still Life's. |
 | Create | Its limestone is the main rock of limestone regions. |
-| Still Life Naturalized | Its reeds and trees replace Lifeforged's along water. NeoForge only. [How to install it](#still-life-naturalized). |
+| Still Life Naturalized | Its reeds and trees replace Lifeforged's along water. NeoForge only. Needs an FTF build newer than 1.3.2-ftf, which does not accept the original Still Life jar. |
 | Streams Reflowing | Removes Lifeforged's pools unless you set `allWaterBanks=0` in `config/streamsreflowing.properties`. |
 | VanillaBackport | Needed for its blocks. Its own biomes (Pale Garden, Dappled Forest, Sulfur Caves) are not placed. |
 | C2ME, Lithium, ModernFix, FerriteCore | No known problems. |
-
-### Still Life Naturalized
-
-Use the FreeTerraForged build, 1.3.2-ftf, with Nature's Spirit and Lithostitched, and follow
-[its own setup steps](https://github.com/sondre2502/still-life-naturalized#setup). It does not accept the original Still Life
-jar yet: the game stops with "requires mr_still_life 0.3-ftf or above". Until it is updated, tell NeoForge to
-skip that one check. In `config/fml.toml`, replace the line `dependencyOverrides = {}` with:
-
-```toml
-dependencyOverrides.still_life_naturalized = ["-mr_still_life"]
-```
 
 ## Problems
 

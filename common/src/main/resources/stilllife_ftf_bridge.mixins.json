@@ -12,8 +12,7 @@
     "UpliftContinentGeneratorMixin",
     "FastStrataSequenceRuleMixin",
     "ChunkStatusTasksMixin",
-    "MultiPackResourceManagerMixin",
-    "NaturesSpiritBiomesMixin"
+    "MultiPackResourceManagerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

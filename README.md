@@ -30,8 +30,7 @@ where it belongs, and the ground, rock, snow, water and plants follow the shape 
 4. Create a **new world** with the FreeTerraForged world type. For a dedicated server, create it in single player and copy
    it over ([why](docs/guide.md#mountains-are-cut-off-flat)).
 
-Optional: Nature's Spirit, Create and Still Life Naturalized ([what they add](docs/guide.md#other-mods); Naturalized needs
-[one extra step](docs/guide.md#still-life-naturalized)).
+Optional: Nature's Spirit, Create and Still Life Naturalized ([what they add](docs/guide.md#other-mods)).
 
 > [!WARNING]
 > Lifeforged changes world generation: **back up your worlds**. 6.1.0 has been tested on servers, on both loaders, but not
