@@ -779,9 +779,10 @@ public final class StillLifeClimateBridge {
 
          for (int j = 0; j < cells; j++) {
             for (int i = 0; i < cells; i++) {
-               ctx.lookup.applyCell(cell.reset(), x0 + i * step, z0 + j * step, false, false);
+               landOnly(ctx, cell, x0 + i * step, z0 + j * step);
                int k = j * cells + i;
-               sea[k] = isSea(cell, levels);
+               // without its river step FTF has not named the shallow water off a beach yet
+               sea[k] = isSea(cell, levels) || cell.height <= levels.water;
                edge[k] = cell.controlPoint;
                anySea |= sea[k];
                anyLand |= !sea[k];
