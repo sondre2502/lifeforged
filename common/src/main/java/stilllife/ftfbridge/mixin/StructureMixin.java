@@ -14,6 +14,6 @@ abstract class StructureMixin {
    private Optional<Structure.GenerationStub> stilllife$quickBiomes(
       Structure.GenerationContext context, Operation<Optional<Structure.GenerationStub>> original
    ) {
-      return StillLifeClimateBridge.quickStructures() ? StillLifeClimateBridge.withoutErosion(() -> original.call(context)) : original.call(context);
+      return StillLifeClimateBridge.quickStructures() ? StillLifeClimateBridge.withoutErosion(() -> original.call(context)) : StillLifeClimateBridge.exactly(() -> original.call(context));
    }
 }

@@ -2,6 +2,10 @@
 
 How each feature works: [`docs/how-it-works.md`](docs/how-it-works.md). Worlds keep the settings they were made with.
 
+## 6.1.3
+- Looking up biomes in places that are not being generated (commands, map and seed tools, other mods) is hundreds of times
+  faster. Generated land is the same as before. Such an answer can differ from the land right at the edge of two biomes.
+
 ## 6.1.2
 - **New land generates faster**, with the same biomes and terrain. Lifeforged worked out exact ground heights for distant places
   that only cave and structure placement asks about, and repeated the climate of every column for each step of height.
