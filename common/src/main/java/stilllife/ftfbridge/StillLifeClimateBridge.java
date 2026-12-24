@@ -329,7 +329,9 @@ public final class StillLifeClimateBridge {
     */
    public static void quickSearch(boolean on) {
       WorldLock.Lock lock = WorldLock.current();
-      QUICK_HEIGHTS.set(on && lock != null && lock.format >= 22);
+      boolean quick = lock != null && lock.format >= 22;
+      QUICK_HEIGHTS.set(on && quick);
+      EXACT_HEIGHTS.set(on && !quick);
    }
 
    /** True while a biome is asked for a place that is not being generated: terrainCell() then answers without erosion. */
@@ -352,6 +354,23 @@ public final class StillLifeClimateBridge {
       }
    }
 
+   /** True while exact terrain heights are wanted for biome questions: only while a chunk's own biomes are filled in. */
+   private static final ThreadLocal<Boolean> EXACT_HEIGHTS = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
+   /**
+    * The biomes of a chunk being generated, with exact heights. Every other biome question (commands, maps, other mods) is
+    * answered without erosion: one exact answer far from generated land erodes a whole region, 50 ms or more for a point.
+    */
+   public static <T> T exactly(java.util.function.Supplier<T> question) {
+      boolean before = EXACT_HEIGHTS.get();
+      EXACT_HEIGHTS.set(Boolean.TRUE);
+      try {
+         return question.get();
+      } finally {
+         EXACT_HEIGHTS.set(before);
+      }
+   }
+
    /** Structures in worlds from format 23: in older worlds the exact heights keep deciding, as where they already stand. */
    public static boolean quickStructures() {
       WorldLock.Lock lock = WorldLock.current();
@@ -367,6 +386,9 @@ public final class StillLifeClimateBridge {
          } finally {
             QUICK_HEIGHTS.set(Boolean.FALSE);
          }
+      }
+      if (!EXACT_HEIGHTS.get() && !QUICK_HEIGHTS.get() && !RAW_HEIGHTS.get()) {
+         return withoutErosion(() -> apply0(sampler, target, qx, qy, qz));
       }
       return apply0(sampler, target, qx, qy, qz);
    }

@@ -28,8 +28,12 @@ where it belongs, and the ground, rock, snow, water and plants follow the shape 
 2. Use Still Life exactly as you download it. Modrinth lists it for Minecraft 1.21.5-1.21.8; that is right, Lifeforged
    adapts it in memory and never changes the file.
 3. Do **not** install Lithosphere or MoreDensityFunctions, even if a launcher offers them with Still Life.
-4. Create a **new world** with the FreeTerraForged world type. For a dedicated server, create it in single player and copy
-   it over ([why](docs/guide.md#mountains-are-cut-off-flat)).
+4. Create a **new world** with the FreeTerraForged world type.
+
+> [!IMPORTANT]
+> **Dedicated server? Create the world in single player first, then copy it to the server.** A world the server creates
+> itself can have every mountain cut off flat at Y 511, and that cannot be repaired
+> ([why](docs/guide.md#mountains-are-cut-off-flat)).
 
 Optional: Nature's Spirit, Create and Still Life Naturalized ([what they add](docs/guide.md#other-mods)).
 
